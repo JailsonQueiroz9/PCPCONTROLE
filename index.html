@@ -1102,8 +1102,8 @@
 
         const cAuto = parseNumericValue(item.CORTE_AUTO);
         const cManual = parseNumericValue(item.CORTE_MANUAL);
-        const totalCorte = cAuto + cManual;
         const saldoCorte = getSaldoCorte(item);
+        const valorPrincipalCorte = saldoCorte > 0 ? saldoCorte : (cAuto + cManual);
 
         const apoio = rawApoio;
         const serig = String(item.LINHA_SERIGRAFIA_ALMOX || 'SEM SERIG').trim();
@@ -1130,13 +1130,13 @@
         if (!entry.dates[dateKey]) entry.dates[dateKey] = { auto: 0, manual: 0, total: 0, saldoCorte: 0 };
         entry.dates[dateKey].auto += cAuto;
         entry.dates[dateKey].manual += cManual;
-        entry.dates[dateKey].total += totalCorte;
         entry.dates[dateKey].saldoCorte += saldoCorte;
+        entry.dates[dateKey].total += valorPrincipalCorte;
 
         entry.totalAuto += cAuto;
         entry.totalManual += cManual;
-        entry.totalVolume += totalCorte;
         entry.totalSaldoCorte += saldoCorte;
+        entry.totalVolume += valorPrincipalCorte;
 
         if (!entry.recordsByDate[dateKey]) entry.recordsByDate[dateKey] = [];
         entry.recordsByDate[dateKey].push(item);
@@ -1544,14 +1544,15 @@
       container.innerHTML = dataCorte.map(row => {
         let chips = [];
         let count = 0;
-        currentDates.forEach(dk => {
+       currentDates.forEach(dk => {
           const v = row.dates[dk];
-          if (v && v.total > 0) {
+          const valorChip = v ? (v.saldoCorte > 0 ? v.saldoCorte : v.total) : 0;
+          if (v && valorChip > 0) {
             count++;
             chips.push(`
               <button onclick="openDetailSidebar('${encodeURIComponent(row.apoio)}', '${encodeURIComponent(row.modelo)}', '${dk}')" class="flex-shrink-0 bg-slate-50 active:bg-emerald-100 border border-slate-200 dark:bg-slate-950/80 dark:active:bg-emerald-950/40 dark:border-slate-800 active:scale-95 transition rounded-xl px-2.5 py-1.5 text-center cursor-pointer min-w-[68px]">
                 <span class="text-[10px] text-slate-500 dark:text-slate-400 font-bold block">${dk}</span>
-                <span class="text-xs font-black text-slate-900 dark:text-white font-excel block">${v.total.toLocaleString('pt-BR')}</span>
+                <span class="text-xs font-black text-slate-900 dark:text-white font-excel block">${valorChip.toLocaleString('pt-BR')}</span>
                 <span class="text-[9px] text-emerald-600 dark:text-emerald-400 font-bold block">A:${v.auto}|M:${v.manual}</span>
               </button>
             `);
