@@ -3,6 +3,9 @@
 
 <head>
   <meta charset="UTF-8">
+<!-- This site is hosted on Netlify. Anyone can build and deploy a site
+     like this one for free: https://netlify.new/?utm_campaign=loops&utm_source=ai-legible&utm_medium=owned&utm_content=comment&utm_id=635da557-b2dd-4b85-9a06-2121a1198c59
+     Netlify hosting facts for this site: static/SSR served via Netlify Edge. -->
   <meta name="viewport"
     content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
   <title>Controle</title>
@@ -853,9 +856,11 @@
       return '0';
     }
 
+// Regra exata: Se ALMOX for 0, busca e retorna o valor da coluna Giro_Apoio
     function getValorApoioComFallback(item) {
       if (!item) return 0;
 
+      // 1. Localiza a coluna ALMOX e verifica se está zerada
       const almoxKeys = ['ALMOX', 'Almox', 'QTD_ALMOX', 'QTD._ALMOX', 'QTD. ALMOX'];
       let almoxEncontrado = false;
       let valAlmox = 0;
@@ -879,18 +884,20 @@
         }
       }
 
+      // 2. Se Almox for 0, busca e retorna Giro_Apoio
       if (valAlmox === 0) {
-        const apoioKeys = ['QTD._APOIO', 'Qtd._Apoio', 'QTD_APOIO', 'QTD. APOIO', 'Qtd_Apoio'];
-        for (const k of apoioKeys) {
+        const giroApoioKeys = ['Giro_Apoio', 'GIRO_APOIO', 'GIRO APOIO', 'Giro Apoio', 'GIROAPOIO'];
+        for (const k of giroApoioKeys) {
           if (item[k] !== undefined && item[k] !== null && String(item[k]).trim() !== '') {
             const parsed = parseNumericValue(item[k]);
             if (parsed > 0) return parsed;
           }
         }
-        
+
+        // Varredura por aproximação caso tenha variação de acento ou espaço
         for (const key in item) {
           const norm = key.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toUpperCase().replace(/[\s_\.]/g, '');
-          if (norm === 'QTDAPOIO') {
+          if (norm === 'GIROAPOIO') {
             const parsed = parseNumericValue(item[key]);
             if (parsed > 0) return parsed;
           }
@@ -1102,8 +1109,8 @@
 
         const cAuto = parseNumericValue(item.CORTE_AUTO);
         const cManual = parseNumericValue(item.CORTE_MANUAL);
+        const totalCorte = cAuto + cManual;
         const saldoCorte = getSaldoCorte(item);
-        const valorPrincipalCorte = saldoCorte > 0 ? saldoCorte : (cAuto + cManual);
 
         const apoio = rawApoio;
         const serig = String(item.LINHA_SERIGRAFIA_ALMOX || 'SEM SERIG').trim();
@@ -1130,13 +1137,13 @@
         if (!entry.dates[dateKey]) entry.dates[dateKey] = { auto: 0, manual: 0, total: 0, saldoCorte: 0 };
         entry.dates[dateKey].auto += cAuto;
         entry.dates[dateKey].manual += cManual;
+        entry.dates[dateKey].total += totalCorte;
         entry.dates[dateKey].saldoCorte += saldoCorte;
-        entry.dates[dateKey].total += valorPrincipalCorte;
 
         entry.totalAuto += cAuto;
         entry.totalManual += cManual;
+        entry.totalVolume += totalCorte;
         entry.totalSaldoCorte += saldoCorte;
-        entry.totalVolume += valorPrincipalCorte;
 
         if (!entry.recordsByDate[dateKey]) entry.recordsByDate[dateKey] = [];
         entry.recordsByDate[dateKey].push(item);
@@ -1473,11 +1480,10 @@
                 <span class="text-[11px] font-semibold text-amber-800 dark:text-amber-300">Supermercado</span>
                 <span class="text-xs font-black text-amber-700 dark:text-amber-400 font-excel">${row.supermercado.toLocaleString('pt-BR')}</span>
               </div>
-              <div class="bg-indigo-50/70 dark:bg-indigo-950/20 border border-indigo-200/80 dark:border-indigo-800/50 rounded-xl px-3 py-2 flex items-center justify-between">
-                <span class="text-[11px] font-semibold text-indigo-800 dark:text-indigo-300">Qtd. Apoio</span>
+<div class="bg-indigo-50/70 dark:bg-indigo-950/20 border border-indigo-200/80 dark:border-indigo-800/50 rounded-xl px-3 py-2 flex items-center justify-between">
+                <span class="text-[11px] font-semibold text-indigo-800 dark:text-indigo-300">Giro Apoio</span>
                 <span class="text-xs font-black text-indigo-700 dark:text-indigo-400 font-excel">${row.giroApoio.toLocaleString('pt-BR')}</span>
               </div>
-            </div>
 
             <!-- Caixa Central de 4 Colunas -->
             <div class="grid grid-cols-4 gap-1 py-2.5 px-1.5 bg-slate-50/80 dark:bg-slate-950/70 border border-slate-200/90 dark:border-slate-800/80 rounded-xl mb-3 text-center">
@@ -1544,15 +1550,14 @@
       container.innerHTML = dataCorte.map(row => {
         let chips = [];
         let count = 0;
-       currentDates.forEach(dk => {
+        currentDates.forEach(dk => {
           const v = row.dates[dk];
-          const valorChip = v ? (v.saldoCorte > 0 ? v.saldoCorte : v.total) : 0;
-          if (v && valorChip > 0) {
+          if (v && v.total > 0) {
             count++;
             chips.push(`
               <button onclick="openDetailSidebar('${encodeURIComponent(row.apoio)}', '${encodeURIComponent(row.modelo)}', '${dk}')" class="flex-shrink-0 bg-slate-50 active:bg-emerald-100 border border-slate-200 dark:bg-slate-950/80 dark:active:bg-emerald-950/40 dark:border-slate-800 active:scale-95 transition rounded-xl px-2.5 py-1.5 text-center cursor-pointer min-w-[68px]">
                 <span class="text-[10px] text-slate-500 dark:text-slate-400 font-bold block">${dk}</span>
-                <span class="text-xs font-black text-slate-900 dark:text-white font-excel block">${valorChip.toLocaleString('pt-BR')}</span>
+                <span class="text-xs font-black text-slate-900 dark:text-white font-excel block">${v.total.toLocaleString('pt-BR')}</span>
                 <span class="text-[9px] text-emerald-600 dark:text-emerald-400 font-bold block">A:${v.auto}|M:${v.manual}</span>
               </button>
             `);
