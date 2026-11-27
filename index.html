@@ -1109,8 +1109,8 @@
 
         const cAuto = parseNumericValue(item.CORTE_AUTO);
         const cManual = parseNumericValue(item.CORTE_MANUAL);
-        const totalCorte = cAuto + cManual;
         const saldoCorte = getSaldoCorte(item);
+        const totalCorte = saldoCorte > 0 ? saldoCorte : (cAuto + cManual);
 
         const apoio = rawApoio;
         const serig = String(item.LINHA_SERIGRAFIA_ALMOX || 'SEM SERIG').trim();
@@ -1428,12 +1428,14 @@
         let count = 0;
         currentDates.forEach(dk => {
           const v = row.dates[dk];
-          if (v && v > 0) {
+          const valorChip = v ? (v.saldoCorte > 0 ? v.saldoCorte : v.total) : 0;
+          if (v && valorChip > 0) {
             count++;
             chips.push(`
-              <button onclick="openDetailSidebar('${encodeURIComponent(row.apoio)}', '${encodeURIComponent(row.modelo)}', '${dk}')" class="flex-shrink-0 bg-slate-50 active:bg-blue-100 border border-slate-200 dark:bg-slate-950/80 dark:active:bg-blue-600/30 dark:border-slate-800 active:scale-95 transition rounded-xl px-3 py-1.5 text-center cursor-pointer min-w-[60px]">
+              <button onclick="openDetailSidebar('${encodeURIComponent(row.apoio)}', '${encodeURIComponent(row.modelo)}', '${dk}')" class="flex-shrink-0 bg-slate-50 active:bg-emerald-100 border border-slate-200 dark:bg-slate-950/80 dark:active:bg-emerald-950/40 dark:border-slate-800 active:scale-95 transition rounded-xl px-2.5 py-1.5 text-center cursor-pointer min-w-[68px]">
                 <span class="text-[10px] text-slate-500 dark:text-slate-400 font-bold block">${dk}</span>
-                <span class="text-xs font-black text-slate-900 dark:text-white font-excel block">${v.toLocaleString('pt-BR')}</span>
+                <span class="text-xs font-black text-slate-900 dark:text-white font-excel block">${valorChip.toLocaleString('pt-BR')}</span>
+                <span class="text-[9px] text-emerald-600 dark:text-emerald-400 font-bold block">A:${v.auto}|M:${v.manual}</span>
               </button>
             `);
           }
@@ -1484,6 +1486,7 @@
                 <span class="text-[11px] font-semibold text-indigo-800 dark:text-indigo-300">Giro Apoio</span>
                 <span class="text-xs font-black text-indigo-700 dark:text-indigo-400 font-excel">${row.giroApoio.toLocaleString('pt-BR')}</span>
               </div>
+
             </div>
             <!-- Caixa Central de 4 Colunas -->
             <div class="grid grid-cols-4 gap-1 py-2.5 px-1.5 bg-slate-50/80 dark:bg-slate-950/70 border border-slate-200/90 dark:border-slate-800/80 rounded-xl mb-3 text-center">
@@ -1682,7 +1685,7 @@
                 <span class="text-xs font-black text-amber-700 dark:text-amber-400 font-excel">${row.supermercado.toLocaleString('pt-BR')}</span>
               </div>
               <div class="bg-indigo-50/70 dark:bg-indigo-950/20 border border-indigo-200/80 dark:border-indigo-800/50 rounded-xl px-3 py-2 flex items-center justify-between">
-                <span class="text-[11px] font-semibold text-indigo-800 dark:text-indigo-300">Qtd. Apoio</span>
+                <span class="text-[11px] font-semibold text-indigo-800 dark:text-indigo-300">Giro Apoio</span>
                 <span class="text-xs font-black text-indigo-700 dark:text-indigo-400 font-excel">${row.giroApoio.toLocaleString('pt-BR')}</span>
               </div>
             </div>
@@ -1813,7 +1816,7 @@
                 <span class="text-xs font-black text-amber-700 dark:text-amber-400 font-excel">${row.supermercado.toLocaleString('pt-BR')}</span>
               </div>
               <div class="bg-indigo-50/70 dark:bg-indigo-950/20 border border-indigo-200/80 dark:border-indigo-800/50 rounded-xl px-3 py-2 flex items-center justify-between">
-                <span class="text-[11px] font-semibold text-indigo-800 dark:text-indigo-300">Qtd. Apoio</span>
+                <span class="text-[11px] font-semibold text-indigo-800 dark:text-indigo-300">Giro Apoio</span>
                 <span class="text-xs font-black text-indigo-700 dark:text-indigo-400 font-excel">${row.giroApoio.toLocaleString('pt-BR')}</span>
               </div>
             </div>
@@ -1937,7 +1940,8 @@
         targetRecords.forEach((item, index) => {
           let qty = 0;
           if (currentTab === 'corte') {
-            qty = parseNumericValue(item.CORTE_AUTO) + parseNumericValue(item.CORTE_MANUAL);
+            const sCorte = getSaldoCorte(item);
+            qty = sCorte > 0 ? sCorte : (parseNumericValue(item.CORTE_AUTO) + parseNumericValue(item.CORTE_MANUAL));
           } else if (currentTab === 'serigrafia') {
             qty = getSerigQty(item);
           } else {
