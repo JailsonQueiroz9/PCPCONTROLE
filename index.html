@@ -701,9 +701,16 @@
         return null;
       }
 
-      const generalKeys = ['DATA_ORIGINAL', 'DATA ORIGINAL', 'DATA_PROGRAMADA', 'DATA', 'DT_ORIGINAL'];
-      for (const k of generalKeys) {
-        if (item[k]) {
+      const originalKeys = ['DATA_ORIGINAL', 'DATA ORIGINAL', 'DATAORIGINAL'];
+      for (const k of originalKeys) {
+        if (item[k] !== undefined && item[k] !== null && String(item[k]).trim() !== '') {
+          const d = getStrictCleanDate(item[k]);
+          if (d) return d;
+        }
+      }
+      for (const k in item) {
+        const norm = k.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toUpperCase().replace(/[\s_]/g, '');
+        if (norm === 'DATAORIGINAL') {
           const d = getStrictCleanDate(item[k]);
           if (d) return d;
         }
@@ -1426,16 +1433,14 @@
       container.innerHTML = dataApoio.map(row => {
         let chips = [];
         let count = 0;
-        currentDates.forEach(dk => {
+       currentDates.forEach(dk => {
           const v = row.dates[dk];
-          const valorChip = v ? (v.saldoCorte > 0 ? v.saldoCorte : v.total) : 0;
-          if (v && valorChip > 0) {
+          if (v && v > 0) {
             count++;
             chips.push(`
-              <button onclick="openDetailSidebar('${encodeURIComponent(row.apoio)}', '${encodeURIComponent(row.modelo)}', '${dk}')" class="flex-shrink-0 bg-slate-50 active:bg-emerald-100 border border-slate-200 dark:bg-slate-950/80 dark:active:bg-emerald-950/40 dark:border-slate-800 active:scale-95 transition rounded-xl px-2.5 py-1.5 text-center cursor-pointer min-w-[68px]">
+              <button onclick="openDetailSidebar('${encodeURIComponent(row.apoio)}', '${encodeURIComponent(row.modelo)}', '${dk}')" class="flex-shrink-0 bg-slate-50 active:bg-blue-100 border border-slate-200 dark:bg-slate-950/80 dark:active:bg-blue-600/30 dark:border-slate-800 active:scale-95 transition rounded-xl px-3 py-1.5 text-center cursor-pointer min-w-[60px]">
                 <span class="text-[10px] text-slate-500 dark:text-slate-400 font-bold block">${dk}</span>
-                <span class="text-xs font-black text-slate-900 dark:text-white font-excel block">${valorChip.toLocaleString('pt-BR')}</span>
-                <span class="text-[9px] text-emerald-600 dark:text-emerald-400 font-bold block">A:${v.auto}|M:${v.manual}</span>
+                <span class="text-xs font-black text-slate-900 dark:text-white font-excel block">${v.toLocaleString('pt-BR')}</span>
               </button>
             `);
           }
@@ -1553,14 +1558,15 @@
       container.innerHTML = dataCorte.map(row => {
         let chips = [];
         let count = 0;
-        currentDates.forEach(dk => {
+         currentDates.forEach(dk => {
           const v = row.dates[dk];
-          if (v && v.total > 0) {
+          const valorChip = v ? (v.saldoCorte > 0 ? v.saldoCorte : v.total) : 0;
+          if (v && valorChip > 0) {
             count++;
             chips.push(`
               <button onclick="openDetailSidebar('${encodeURIComponent(row.apoio)}', '${encodeURIComponent(row.modelo)}', '${dk}')" class="flex-shrink-0 bg-slate-50 active:bg-emerald-100 border border-slate-200 dark:bg-slate-950/80 dark:active:bg-emerald-950/40 dark:border-slate-800 active:scale-95 transition rounded-xl px-2.5 py-1.5 text-center cursor-pointer min-w-[68px]">
                 <span class="text-[10px] text-slate-500 dark:text-slate-400 font-bold block">${dk}</span>
-                <span class="text-xs font-black text-slate-900 dark:text-white font-excel block">${v.total.toLocaleString('pt-BR')}</span>
+                <span class="text-xs font-black text-slate-900 dark:text-white font-excel block">${valorChip.toLocaleString('pt-BR')}</span>
                 <span class="text-[9px] text-emerald-600 dark:text-emerald-400 font-bold block">A:${v.auto}|M:${v.manual}</span>
               </button>
             `);
