@@ -3,9 +3,6 @@
 
 <head>
   <meta charset="UTF-8">
-<!-- This site is hosted on Netlify. Anyone can build and deploy a site
-     like this one for free: https://netlify.new/?utm_campaign=loops&utm_source=ai-legible&utm_medium=owned&utm_content=comment&utm_id=635da557-b2dd-4b85-9a06-2121a1198c59
-     Netlify hosting facts for this site: static/SSR served via Netlify Edge. -->
   <meta name="viewport"
     content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
   <title>Controle</title>
@@ -78,8 +75,13 @@
     }
 
     @keyframes spinGear {
-      from { transform: rotate(0deg); }
-      to { transform: rotate(360deg); }
+      from {
+        transform: rotate(0deg);
+      }
+
+      to {
+        transform: rotate(360deg);
+      }
     }
 
     .animate-spin-custom {
@@ -132,18 +134,20 @@
         </div>
         <div>
           <div class="flex items-center space-x-2">
-            <h1 class="text-base font-extrabold tracking-tight text-slate-900 dark:text-white leading-none">Controle</h1>
+            <h1 class="text-base font-extrabold tracking-tight text-slate-900 dark:text-white leading-none">Controle
+            </h1>
             <span id="statusBadge"
               class="inline-flex items-center space-x-1.5 px-2.5 py-0.5 rounded-full text-[10.5px] font-extrabold bg-emerald-50 text-emerald-700 border border-emerald-200 dark:bg-emerald-950/80 dark:text-emerald-400 dark:border-emerald-800/80 transition-colors">
               <span id="statusDot" class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
               <span id="statusText">On</span>
             </span>
           </div>
-          <span class="text-[10.5px] font-medium text-slate-500 dark:text-slate-400 block mt-0.5">PLANO DE CORTE - ITB</span>
+          <span class="text-[10.5px] font-medium text-slate-500 dark:text-slate-400 block mt-0.5">PLANO DE CORTE -
+            ITB</span>
         </div>
       </div>
 
-<div class="flex items-center space-x-1.5 relative">
+      <div class="flex items-center space-x-1.5 relative">
         <!-- Botão Atualizar -->
         <button onclick="fetchApiData(true)" title="Atualizar"
           class="p-2 rounded-xl bg-slate-100 hover:bg-slate-200/80 active:bg-slate-300 dark:bg-slate-900 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200/90 dark:border-slate-800 transition cursor-pointer shadow-2xs">
@@ -169,16 +173,18 @@
           <!-- Menu Suspenso -->
           <div id="actionsMenu"
             class="hidden absolute right-0 mt-2 w-48 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-xl py-1.5 z-50 text-xs origin-top-right transition-all">
-            
+
             <!-- Opção: Alternar Tema -->
             <button onclick="toggleThemeMode(); closeActionsMenu();"
               class="w-full px-3.5 py-2.5 text-left flex items-center space-x-2.5 hover:bg-slate-100 dark:hover:bg-slate-800/80 text-slate-700 dark:text-slate-200 font-semibold transition cursor-pointer">
-              <svg class="w-4 h-4 hidden dark:block text-amber-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <svg class="w-4 h-4 hidden dark:block text-amber-400" fill="none" stroke="currentColor"
+                viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                   d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z">
                 </path>
               </svg>
-              <svg class="w-4 h-4 block dark:hidden text-indigo-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <svg class="w-4 h-4 block dark:hidden text-indigo-600" fill="none" stroke="currentColor"
+                viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                   d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.03 9.03 0 008.354-5.646z"></path>
               </svg>
@@ -262,12 +268,15 @@
     <!-- NOVO LAYOUT DE CARDS DE METAS (KPIs) -->
     <div id="kpiContainer" class="space-y-3 no-print">
       <!-- 1. HERO CARD AZUL (Volume Total Programado) -->
-      <div class="bg-gradient-to-br from-blue-600 via-blue-700 to-indigo-800 rounded-2xl p-4 text-white shadow-lg shadow-blue-900/20 relative overflow-hidden">
+      <div
+        class="bg-gradient-to-br from-blue-600 via-blue-700 to-indigo-800 rounded-2xl p-4 text-white shadow-lg shadow-blue-900/20 relative overflow-hidden">
         <div class="flex items-start justify-between">
           <div>
             <div class="flex items-center space-x-2">
-              <span class="text-[10.5px] font-extrabold uppercase tracking-wider text-blue-100">Volume Total Programado</span>
-              <span class="px-2 py-0.5 rounded-full bg-white/15 text-white text-[9.5px] font-bold backdrop-blur-xs">Acumulado</span>
+              <span class="text-[10.5px] font-extrabold uppercase tracking-wider text-blue-100">Volume Total
+                Programado</span>
+              <span
+                class="px-2 py-0.5 rounded-full bg-white/15 text-white text-[9.5px] font-bold backdrop-blur-xs">Acumulado</span>
             </div>
             <div class="flex items-baseline space-x-1.5 mt-2">
               <span id="kpiTotalGeral" class="text-3xl sm:text-4xl font-black tracking-tight font-excel">0</span>
@@ -293,7 +302,8 @@
             </svg>
             <span>Dentro do Prazo: <strong id="kpiDentroPrazo" class="text-white font-excel">0</strong></span>
           </div>
-          <span id="kpiPrazoPercentBadge" class="px-2.5 py-0.5 rounded-full bg-emerald-500 text-white text-[10px] font-extrabold shadow-xs">
+          <span id="kpiPrazoPercentBadge"
+            class="px-2.5 py-0.5 rounded-full bg-emerald-500 text-white text-[10px] font-extrabold shadow-xs">
             ✓ 100% no prazo
           </span>
         </div>
@@ -302,69 +312,95 @@
       <!-- 2. GRID 2 COLUNAS (Volume em Atraso + Média Diária) -->
       <div class="grid grid-cols-2 gap-2.5">
         <!-- Volume em Atraso -->
-        <div class="bg-white border-slate-200 dark:bg-slate-900 dark:border-slate-800/90 border rounded-2xl p-3.5 flex flex-col justify-between shadow-xs">
+        <div
+          class="bg-white border-slate-200 dark:bg-slate-900 dark:border-slate-800/90 border rounded-2xl p-3.5 flex flex-col justify-between shadow-xs">
           <div>
             <div class="flex items-center justify-between">
-              <span class="text-[10px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400">Volume em Atraso</span>
-              <div id="kpiAtrasoIconBox" class="w-7 h-7 rounded-lg bg-emerald-50 text-emerald-600 dark:bg-emerald-950/60 dark:text-emerald-400 flex items-center justify-center flex-shrink-0">
+              <span
+                class="text-[10px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400">Volume em
+                Atraso</span>
+              <div id="kpiAtrasoIconBox"
+                class="w-7 h-7 rounded-lg bg-emerald-50 text-emerald-600 dark:bg-emerald-950/60 dark:text-emerald-400 flex items-center justify-center flex-shrink-0">
                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"></path>
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                    d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z">
+                  </path>
                 </svg>
               </div>
             </div>
-            <span id="kpiVolumeAtraso" class="text-2xl font-black text-slate-900 dark:text-white font-excel mt-1.5 block">0</span>
+            <span id="kpiVolumeAtraso"
+              class="text-2xl font-black text-slate-900 dark:text-white font-excel mt-1.5 block">0</span>
             <span class="text-[10px] text-slate-500 dark:text-slate-400 flex items-center gap-1 mt-1">
-              <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" stroke-width="2"></circle><polyline points="12 6 12 12 16 14" stroke-width="2"></polyline></svg>
+              <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <circle cx="12" cy="12" r="10" stroke-width="2"></circle>
+                <polyline points="12 6 12 12 16 14" stroke-width="2"></polyline>
+              </svg>
               <span>Datas anteriores a hoje</span>
             </span>
           </div>
           <div class="mt-3">
-            <span id="kpiAtrasoStatusPill" class="inline-block px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200 dark:bg-emerald-950/60 dark:text-emerald-400 dark:border-emerald-800/60 text-[10px] font-bold">
+            <span id="kpiAtrasoStatusPill"
+              class="inline-block px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200 dark:bg-emerald-950/60 dark:text-emerald-400 dark:border-emerald-800/60 text-[10px] font-bold">
               Sem atrasos críticos
             </span>
           </div>
         </div>
 
         <!-- Média Diária -->
-        <div class="bg-white border-slate-200 dark:bg-slate-900 dark:border-slate-800/90 border rounded-2xl p-3.5 flex flex-col justify-between shadow-xs">
+        <div
+          class="bg-white border-slate-200 dark:bg-slate-900 dark:border-slate-800/90 border rounded-2xl p-3.5 flex flex-col justify-between shadow-xs">
           <div>
             <div class="flex items-center justify-between">
-              <span class="text-[10px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400">Média Diária</span>
-              <div class="w-7 h-7 rounded-lg bg-blue-50 text-blue-600 dark:bg-blue-950/60 dark:text-blue-400 flex items-center justify-center flex-shrink-0">
+              <span class="text-[10px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400">Média
+                Diária</span>
+              <div
+                class="w-7 h-7 rounded-lg bg-blue-50 text-blue-600 dark:bg-blue-950/60 dark:text-blue-400 flex items-center justify-center flex-shrink-0">
                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"></path>
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                    d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4">
+                  </path>
                 </svg>
               </div>
             </div>
-            <span id="kpiMediaProgramada" class="text-2xl font-black text-emerald-600 dark:text-emerald-400 font-excel mt-1.5 block">0</span>
+            <span id="kpiMediaProgramada"
+              class="text-2xl font-black text-emerald-600 dark:text-emerald-400 font-excel mt-1.5 block">0</span>
             <span class="text-[10px] text-slate-500 dark:text-slate-400 mt-1 block">
               <strong class="text-slate-700 dark:text-slate-300">Pares</strong>/ dia útil futuro
             </span>
           </div>
-          <div class="mt-3 pt-2 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between text-[10px]">
+          <div
+            class="mt-3 pt-2 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between text-[10px]">
             <span class="text-slate-500 dark:text-slate-400 font-medium">Saldo Útil:</span>
-            <span id="kpiDiasProgramados" class="px-2 py-0.5 rounded-md bg-blue-50 text-blue-700 dark:bg-blue-950/70 dark:text-blue-300 font-extrabold font-excel">0 dias</span>
+            <span id="kpiDiasProgramados"
+              class="px-2 py-0.5 rounded-md bg-blue-50 text-blue-700 dark:bg-blue-950/70 dark:text-blue-300 font-extrabold font-excel">0
+              dias</span>
           </div>
         </div>
       </div>
 
       <!-- 3. BARRA COMPACTA (Média Verificada c/ Atraso) -->
-      <div class="bg-white border-slate-200 dark:bg-slate-900 dark:border-slate-800/90 border rounded-2xl px-3.5 py-2.5 flex items-center justify-between shadow-xs">
+      <div
+        class="bg-white border-slate-200 dark:bg-slate-900 dark:border-slate-800/90 border rounded-2xl px-3.5 py-2.5 flex items-center justify-between shadow-xs">
         <div class="flex items-center space-x-3">
-          <div class="w-9 h-9 rounded-xl bg-purple-50 text-purple-600 dark:bg-purple-950/60 dark:text-purple-400 flex items-center justify-center flex-shrink-0">
+          <div
+            class="w-9 h-9 rounded-xl bg-purple-50 text-purple-600 dark:bg-purple-950/60 dark:text-purple-400 flex items-center justify-center flex-shrink-0">
             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 12l3-3 3 3 4-4M8 21l4-4 4 4M3 4h18M4 4h16v12a1 1 0 01-1 1H5a1 1 0 01-1-1V4z"></path>
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                d="M7 12l3-3 3 3 4-4M8 21l4-4 4 4M3 4h18M4 4h16v12a1 1 0 01-1 1H5a1 1 0 01-1-1V4z"></path>
             </svg>
           </div>
           <div>
-            <span class="text-[11px] font-semibold text-slate-500 dark:text-slate-400 block">Média Verificada c/ Atraso</span>
+            <span class="text-[11px] font-semibold text-slate-500 dark:text-slate-400 block">Média Verificada c/
+              Atraso</span>
             <div class="flex items-baseline space-x-1">
-              <span id="kpiMediaComAtraso" class="text-base font-black text-purple-600 dark:text-purple-400 font-excel">0</span>
+              <span id="kpiMediaComAtraso"
+                class="text-base font-black text-purple-600 dark:text-purple-400 font-excel">0</span>
               <span class="text-[10.5px] font-medium text-slate-500 dark:text-slate-400">pares/dia</span>
             </div>
           </div>
         </div>
-        <span class="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 text-[10px] font-bold">
+        <span
+          class="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 text-[10px] font-bold">
           Total ÷ Dias Úteis
         </span>
       </div>
@@ -407,7 +443,8 @@
     <!-- TÍTULO DA LISTAGEM E ORDEM -->
     <div class="flex items-center justify-between text-xs pt-0.5 no-print">
       <span id="sectionFeedTitle"
-        class="text-[10.5px] font-extrabold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Sequenciamento na Programação</span>
+        class="text-[10.5px] font-extrabold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Sequenciamento
+        na Programação</span>
       <button onclick="toggleSortOrder()" id="sortOrderLabel"
         class="text-blue-600 dark:text-blue-400 font-bold text-[11px] cursor-pointer">
         Ordem: Crescente ↑
@@ -477,7 +514,7 @@
   <!-- Lógica Javascript Integrada -->
   <script>
     const API_URL = "https://script.google.com/macros/s/AKfycbxAMkZt3szyJ9T2-Dp001LAzs-mmkzbMKLyAcL5crqB2mQegS9bsQchyLkYWantndkZ-Q/exec";
-    const CACHE_KEY = "DASHBOARD_PIVOT_DATA_MOBILE_V6";
+    const CACHE_KEY = "DASHBOARD_PIVOT_DATA_MOBILE_V7";
     const THEME_KEY = "PCP_THEME_PREFERENCE";
 
     let currentTab = 'apoio';
@@ -487,10 +524,10 @@
     let retornoFilterMode = 'todos';
 
     const tabDateFilters = {
-      apoio: { start: '', end: '', allDates: [], sortedDates: [] },
-      corte: { start: '', end: '', allDates: [], sortedDates: [] },
-      serigrafia: { start: '', end: '', allDates: [], sortedDates: [] },
-      retorno: { start: '', end: '', allDates: [], sortedDates: [] }
+      apoio: {start: '', end: '', allDates: [], sortedDates: []},
+      corte: {start: '', end: '', allDates: [], sortedDates: []},
+      serigrafia: {start: '', end: '', allDates: [], sortedDates: []},
+      retorno: {start: '', end: '', allDates: [], sortedDates: []}
     };
 
     let dataApoio = [];
@@ -560,7 +597,7 @@
       try {
         const response = await fetch(API_URL, {
           method: 'GET',
-          headers: { 'Accept': 'application/json' }
+          headers: {'Accept': 'application/json'}
         });
         if (!response.ok) throw new Error(`HTTP ${response.status}`);
         const data = await response.json();
@@ -608,6 +645,7 @@
       return !isNaN(n) && n > 0 ? n : 0;
     }
 
+    // Formata e preserva o ANO (DD/MM/AA)
     function getStrictCleanDate(val) {
       if (val === undefined || val === null) return null;
       const str = String(val).trim();
@@ -618,25 +656,28 @@
         if (!isNaN(d.getTime())) {
           const day = String(d.getUTCDate()).padStart(2, '0');
           const month = String(d.getUTCMonth() + 1).padStart(2, '0');
-          return `${day}/${month}`;
+          const year = String(d.getUTCFullYear()).slice(-2);
+          return `${day}/${month}/${year}`;
         }
       }
 
       const ymdMatch = str.match(/^(\d{4})[\/\-](\d{1,2})[\/\-](\d{1,2})/);
       if (ymdMatch) {
+        const year = ymdMatch[1].slice(-2);
         const month = parseInt(ymdMatch[2], 10);
         const day = parseInt(ymdMatch[3], 10);
         if (day >= 1 && day <= 31 && month >= 1 && month <= 12) {
-          return `${String(day).padStart(2, '0')}/${String(month).padStart(2, '0')}`;
+          return `${String(day).padStart(2, '0')}/${String(month).padStart(2, '0')}/${year}`;
         }
       }
 
-      const dmyMatch = str.match(/^(\d{1,2})[\/\-](\d{1,2})/);
+      const dmyMatch = str.match(/^(\d{1,2})[\/\-](\d{1,2})(?:[\/\-](\d{2,4}))?/);
       if (dmyMatch) {
         const day = parseInt(dmyMatch[1], 10);
         const month = parseInt(dmyMatch[2], 10);
+        let year = dmyMatch[3] ? dmyMatch[3].slice(-2) : String(new Date().getFullYear()).slice(-2);
         if (day >= 1 && day <= 31 && month >= 1 && month <= 12) {
-          return `${String(day).padStart(2, '0')}/${String(month).padStart(2, '0')}`;
+          return `${String(day).padStart(2, '0')}/${String(month).padStart(2, '0')}/${year}`;
         }
       }
 
@@ -645,10 +686,57 @@
         if (!isNaN(d.getTime())) {
           const day = String(d.getDate()).padStart(2, '0');
           const month = String(d.getMonth() + 1).padStart(2, '0');
-          return `${day}/${month}`;
+          const year = String(d.getFullYear()).slice(-2);
+          return `${day}/${month}/${year}`;
         }
       }
       return null;
+    }
+
+    // Verifica o status da sola APENAS nas ordens daquele dia específico (sem fallback errado da linha)
+    function getSolaStatusForDate(row, dk) {
+      const recs = (row.recordsByDate && row.recordsByDate[dk]) || [];
+      let hasOk = false;
+      let hasFlc = false;
+
+      recs.forEach(item => {
+        const s = String(item.SOLA || item.SOLADO || '').trim().toLowerCase();
+        if (s === 'flc') hasFlc = true;
+        else if (s === 'ok') hasOk = true;
+      });
+
+      if (hasFlc) return 'flc';
+      if (hasOk) return 'ok';
+      return '';
+    }
+
+    // Consolida o status geral de sola de todas as ordens do modelo no período filtrado
+    function getConsolidatedRowSola(row) {
+      const statuses = new Set();
+      const byDate = row.recordsByDate || {};
+
+      Object.keys(byDate).forEach(dk => {
+        (byDate[dk] || []).forEach(item => {
+          const s = String(item.SOLA || item.SOLADO || '').trim().toLowerCase();
+          if (s && s !== '---' && s !== '#n/a') {
+            statuses.add(s);
+          }
+        });
+      });
+
+      if (statuses.size === 0 && row.sola && row.sola !== '---' && row.sola.toLowerCase() !== '#n/a') {
+        statuses.add(row.sola.toLowerCase());
+      }
+
+      const hasOk = statuses.has('ok');
+      const hasFlc = statuses.has('flc');
+
+      if (hasOk && hasFlc) return {text: 'ok / flc', type: 'mixed'};
+      if (hasFlc) return {text: 'flc', type: 'flc'};
+      if (hasOk) return {text: 'ok', type: 'ok'};
+
+      const first = Array.from(statuses)[0] || '';
+      return {text: first, type: ''};
     }
 
     function extractItemDate(item, tab) {
@@ -744,8 +832,12 @@
 
     function parseDateToNumber(dStr) {
       if (!dStr) return 0;
-      const p = dStr.split('/');
-      return (Number(p[1]) * 100) + Number(p[0]);
+      const p = dStr.split('/').map(Number);
+      const day = p[0] || 0;
+      const month = p[1] || 0;
+      let year = p[2] !== undefined ? p[2] : (new Date().getFullYear() % 100);
+      if (year < 100) year += 2000;
+      return (year * 10000) + (month * 100) + day;
     }
 
     function compareApoioKeys(a, b) {
@@ -754,7 +846,7 @@
       if (numA !== numB) {
         return sortDescending ? (numA - numB) : (numB - numA);
       }
-      return String(a || '').localeCompare(String(b || ''), undefined, { numeric: true });
+      return String(a || '').localeCompare(String(b || ''), undefined, {numeric: true});
     }
 
     function getMaqProg(item) {
@@ -863,11 +955,9 @@
       return '0';
     }
 
-// Regra exata: Se ALMOX for 0, busca e retorna o valor da coluna Giro_Apoio
     function getValorApoioComFallback(item) {
       if (!item) return 0;
 
-      // 1. Localiza a coluna ALMOX e verifica se está zerada
       const almoxKeys = ['ALMOX', 'Almox', 'QTD_ALMOX', 'QTD._ALMOX', 'QTD. ALMOX'];
       let almoxEncontrado = false;
       let valAlmox = 0;
@@ -891,7 +981,6 @@
         }
       }
 
-      // 2. Se Almox for 0, busca e retorna Giro_Apoio
       if (valAlmox === 0) {
         const giroApoioKeys = ['Giro_Apoio', 'GIRO_APOIO', 'GIRO APOIO', 'Giro Apoio', 'GIROAPOIO'];
         for (const k of giroApoioKeys) {
@@ -901,7 +990,6 @@
           }
         }
 
-        // Varredura por aproximação caso tenha variação de acento ou espaço
         for (const key in item) {
           const norm = key.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toUpperCase().replace(/[\s_\.]/g, '');
           if (norm === 'GIROAPOIO') {
@@ -937,7 +1025,8 @@
       const today = new Date();
       const d = String(today.getDate()).padStart(2, '0');
       const m = String(today.getMonth() + 1).padStart(2, '0');
-      return `${d}/${m}`;
+      const y = String(today.getFullYear()).slice(-2);
+      return `${d}/${m}/${y}`;
     }
 
     function rebuildAllData() {
@@ -986,7 +1075,7 @@
             supermercadoByModelo.set(modKey, (supermercadoByModelo.get(modKey) || 0) + supVal);
           }
         }
-        
+
         const giroAVal = getValorApoioComFallback(item);
         if (giroAVal > 0) {
           const uniqueGiroAKey = opId ? `${modKey}|||${opId}|||${giroAVal}` : `${modKey}|||GA_${i}`;
@@ -1010,18 +1099,15 @@
           const dk = extractItemDate(item, tab);
           if (dk) dSet.add(dk);
         }
-        const sorted = Array.from(dSet).sort((a, b) => {
-          const pA = a.split('/');
-          const pB = b.split('/');
-          return (Number(pA[1]) - Number(pB[1])) || (Number(pA[0]) - Number(pB[0]));
-        });
+
+        const sorted = Array.from(dSet).sort((a, b) => parseDateToNumber(a) - parseDateToNumber(b));
         tabDateFilters[tab].allDates = sorted;
 
         if (tabDateFilters[tab].start && !sorted.includes(tabDateFilters[tab].start)) tabDateFilters[tab].start = "";
         if (tabDateFilters[tab].end && !sorted.includes(tabDateFilters[tab].end)) tabDateFilters[tab].end = "";
 
         const nStart = tabDateFilters[tab].start ? parseDateToNumber(tabDateFilters[tab].start) : 0;
-        const nEnd = tabDateFilters[tab].end ? parseDateToNumber(tabDateFilters[tab].end) : 999999;
+        const nEnd = tabDateFilters[tab].end ? parseDateToNumber(tabDateFilters[tab].end) : 99999999;
 
         let validSubset = sorted.filter(d => {
           const num = parseDateToNumber(d);
@@ -1039,7 +1125,7 @@
 
       // 1. APOIO ALMOX
       const apoioStart = tabDateFilters.apoio.start ? parseDateToNumber(tabDateFilters.apoio.start) : 0;
-      const apoioEnd = tabDateFilters.apoio.end ? parseDateToNumber(tabDateFilters.apoio.end) : 999999;
+      const apoioEnd = tabDateFilters.apoio.end ? parseDateToNumber(tabDateFilters.apoio.end) : 99999999;
       const mapApoio = new Map();
 
       for (let i = 0; i < rawApiRecords.length; i++) {
@@ -1099,7 +1185,7 @@
 
       // 2. CORTE
       const corteStart = tabDateFilters.corte.start ? parseDateToNumber(tabDateFilters.corte.start) : 0;
-      const corteEnd = tabDateFilters.corte.end ? parseDateToNumber(tabDateFilters.corte.end) : 999999;
+      const corteEnd = tabDateFilters.corte.end ? parseDateToNumber(tabDateFilters.corte.end) : 99999999;
       const mapCorte = new Map();
 
       for (let i = 0; i < rawApiRecords.length; i++) {
@@ -1141,7 +1227,7 @@
           };
           mapCorte.set(rowKey, entry);
         }
-        if (!entry.dates[dateKey]) entry.dates[dateKey] = { auto: 0, manual: 0, total: 0, saldoCorte: 0 };
+        if (!entry.dates[dateKey]) entry.dates[dateKey] = {auto: 0, manual: 0, total: 0, saldoCorte: 0};
         entry.dates[dateKey].auto += cAuto;
         entry.dates[dateKey].manual += cManual;
         entry.dates[dateKey].total += totalCorte;
@@ -1159,7 +1245,7 @@
 
       // 3. SERIGRAFIA
       const serigStart = tabDateFilters.serigrafia.start ? parseDateToNumber(tabDateFilters.serigrafia.start) : 0;
-      const serigEnd = tabDateFilters.serigrafia.end ? parseDateToNumber(tabDateFilters.serigrafia.end) : 999999;
+      const serigEnd = tabDateFilters.serigrafia.end ? parseDateToNumber(tabDateFilters.serigrafia.end) : 99999999;
       const mapSerig = new Map();
 
       for (let i = 0; i < rawApiRecords.length; i++) {
@@ -1194,7 +1280,7 @@
             apoio.toLowerCase().includes(query) || cor.toLowerCase().includes(query);
           if (!match) continue;
         }
-        
+
         const pessApoio = getPessApoio(item);
 
         const rowKey = `${serigrafia}|||${apoio}|||${modelo}`;
@@ -1227,7 +1313,7 @@
 
       // 4. RETORNO
       const retStart = tabDateFilters.retorno.start ? parseDateToNumber(tabDateFilters.retorno.start) : 0;
-      const retEnd = tabDateFilters.retorno.end ? parseDateToNumber(tabDateFilters.retorno.end) : 999999;
+      const retEnd = tabDateFilters.retorno.end ? parseDateToNumber(tabDateFilters.retorno.end) : 99999999;
       const mapRetorno = new Map();
 
       for (let i = 0; i < rawApiRecords.length; i++) {
@@ -1327,19 +1413,9 @@
       renderCurrentTab();
     }
 
-    function getComparableDateValue(dStr, refStr) {
-      if (!dStr) return 0;
-      const [d, m] = dStr.split('/').map(Number);
-      const [refD, refM] = (refStr || getTodayFormatted()).split('/').map(Number);
-      let adjustedMonth = m;
-      if (refM >= 10 && m <= 3) adjustedMonth += 12;
-      else if (refM <= 3 && m >= 10) adjustedMonth -= 12;
-      return (adjustedMonth * 100) + d;
-    }
-
     function calculateAndRenderKPIs(rowsList, activeDates, isCorte = false) {
       const refDateStr = getTodayFormatted();
-      const todayNum = getComparableDateValue(refDateStr, refDateStr);
+      const todayNum = parseDateToNumber(refDateStr);
 
       let totalGeral = 0;
       let dentroPrazo = 0;
@@ -1354,7 +1430,7 @@
           const val = isCorte ? (cell ? Number(cell.saldoCorte || 0) : 0) : Number(cell || 0);
           if (val > 0) {
             totalGeral += val;
-            const dNum = getComparableDateValue(dk, refDateStr);
+            const dNum = parseDateToNumber(dk);
             if (dNum < todayNum) {
               volumeAtraso += val;
             } else {
@@ -1376,14 +1452,12 @@
       document.getElementById('kpiMediaComAtraso').textContent = mediaComAtraso.toLocaleString('pt-BR');
       document.getElementById('kpiDiasProgramados').textContent = `${diasUteisFuturos} dias`;
 
-      // Atualiza pílula de percentual no prazo
       const percBadge = document.getElementById('kpiPrazoPercentBadge');
       if (percBadge) {
         const perc = totalGeral > 0 ? Math.round((dentroPrazo / totalGeral) * 100) : 100;
         percBadge.textContent = `✓ ${perc}% no prazo`;
       }
 
-      // Atualiza status visual do card de atraso
       const atrasoPill = document.getElementById('kpiAtrasoStatusPill');
       const atrasoIcon = document.getElementById('kpiAtrasoIconBox');
       if (atrasoPill && atrasoIcon) {
@@ -1417,6 +1491,23 @@
       else if (currentTab === 'retorno') renderTabRetorno();
     }
 
+    function buildSoladoCardBadge(row) {
+      const solaInfo = getConsolidatedRowSola(row);
+      if (solaInfo.type === 'ok') {
+        return `<span class="inline-flex items-center space-x-1 px-2.5 py-0.5 rounded-full text-[9.5px] font-extrabold bg-emerald-50 text-emerald-700 dark:bg-emerald-950/90 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800/80"><span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span><span>Solado: OK</span></span>`;
+      }
+      if (solaInfo.type === 'flc') {
+        return `<span class="inline-flex items-center space-x-1 px-2.5 py-0.5 rounded-full text-[9.5px] font-extrabold bg-amber-50 text-amber-700 dark:bg-amber-950/90 dark:text-amber-400 border border-amber-200 dark:border-amber-800/80"><span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span><span>Solado: FLC</span></span>`;
+      }
+      if (solaInfo.type === 'mixed') {
+        return `<span class="inline-flex items-center space-x-1 px-2.5 py-0.5 rounded-full text-[9.5px] font-extrabold bg-amber-50 text-amber-800 dark:bg-amber-950/90 dark:text-amber-300 border border-emerald-300 dark:border-amber-700"><span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span><span>Solado: OK / FLC</span></span>`;
+      }
+      if (solaInfo.text) {
+        return `<span class="inline-flex items-center space-x-1 px-2.5 py-0.5 rounded-full text-[9.5px] font-extrabold bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300 border border-slate-300 dark:border-slate-700"><span>Solado: ${solaInfo.text.toUpperCase()}</span></span>`;
+      }
+      return `<span class="px-2.5 py-0.5 rounded-full text-[9.5px] font-extrabold bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-400 border border-slate-200 dark:border-slate-700">Sem Solado</span>`;
+    }
+
     function renderTabApoio() {
       document.getElementById('sectionFeedTitle').textContent = "Sequenciamento na Programação";
       document.getElementById('subFilterRetorno')?.classList.add('hidden');
@@ -1433,29 +1524,38 @@
       container.innerHTML = dataApoio.map(row => {
         let chips = [];
         let count = 0;
-       currentDates.forEach(dk => {
+        currentDates.forEach(dk => {
           const v = row.dates[dk];
           if (v && v > 0) {
             count++;
+            const solaDia = getSolaStatusForDate(row, dk);
+            let chipStyle = "bg-slate-50 active:bg-blue-100 border-slate-200 dark:bg-slate-950/80 dark:active:bg-blue-600/30 dark:border-slate-800";
+            let badgeSola = "";
+
+            if (solaDia === 'ok') {
+              chipStyle = "bg-emerald-50/90 border-emerald-400 dark:bg-emerald-950/50 dark:border-emerald-600";
+              badgeSola = `<span class="text-[8.5px] font-extrabold text-emerald-700 dark:text-emerald-400 uppercase block">SOLA OK</span>`;
+            } else if (solaDia === 'flc') {
+              chipStyle = "bg-amber-50/90 border-amber-400 dark:bg-amber-950/50 dark:border-amber-600";
+              badgeSola = `<span class="text-[8.5px] font-extrabold text-amber-700 dark:text-amber-400 uppercase block">SOLA FLC</span>`;
+            }
+
             chips.push(`
-              <button onclick="openDetailSidebar('${encodeURIComponent(row.apoio)}', '${encodeURIComponent(row.modelo)}', '${dk}')" class="flex-shrink-0 bg-slate-50 active:bg-blue-100 border border-slate-200 dark:bg-slate-950/80 dark:active:bg-blue-600/30 dark:border-slate-800 active:scale-95 transition rounded-xl px-3 py-1.5 text-center cursor-pointer min-w-[60px]">
+              <button onclick="openDetailSidebar('${encodeURIComponent(row.apoio)}', '${encodeURIComponent(row.modelo)}', '${dk}')" class="flex-shrink-0 ${chipStyle} border active:scale-95 transition rounded-xl px-3 py-1.5 text-center cursor-pointer min-w-[66px]">
                 <span class="text-[10px] text-slate-500 dark:text-slate-400 font-bold block">${dk}</span>
                 <span class="text-xs font-black text-slate-900 dark:text-white font-excel block">${v.toLocaleString('pt-BR')}</span>
+                ${badgeSola}
               </button>
             `);
           }
         });
 
-        const soladoBadge = (row.sola && row.sola !== '---' && row.sola !== '')
-          ? `<span class="inline-flex items-center space-x-1 px-2.5 py-0.5 rounded-full text-[9.5px] font-extrabold bg-emerald-50 text-emerald-700 dark:bg-emerald-950/90 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800/80"><span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span><span>Solado: OK</span></span>`
-          : `<span class="px-2.5 py-0.5 rounded-full text-[9.5px] font-extrabold bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-400 border border-slate-200 dark:border-slate-700">Sem Solado</span>`;
+        const soladoBadge = buildSoladoCardBadge(row);
 
         return `
           <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800/90 rounded-2xl p-4 relative overflow-hidden shadow-xs">
-            <!-- Barra Superior Azul -->
             <div class="absolute top-0 left-0 right-0 h-1 bg-blue-600"></div>
 
-            <!-- Cabeçalho do Card -->
             <div class="flex items-start justify-between gap-2 mb-3 pt-0.5">
               <div class="space-y-1">
                 <div class="flex items-center flex-wrap gap-2">
@@ -1473,7 +1573,6 @@
               </div>
             </div>
 
-            <!-- Grade 2x2 de Indicadores do Apoio -->
             <div class="grid grid-cols-2 gap-2 mb-3">
               <div class="bg-slate-50/90 dark:bg-slate-950/60 border border-slate-200/80 dark:border-slate-800 rounded-xl px-3 py-2 flex items-center justify-between">
                 <span class="text-[11px] font-medium text-slate-500 dark:text-slate-400">Pess. Apoio</span>
@@ -1491,9 +1590,8 @@
                 <span class="text-[11px] font-semibold text-indigo-800 dark:text-indigo-300">Giro Apoio</span>
                 <span class="text-xs font-black text-indigo-700 dark:text-indigo-400 font-excel">${row.giroApoio.toLocaleString('pt-BR')}</span>
               </div>
-
             </div>
-            <!-- Caixa Central de 4 Colunas -->
+
             <div class="grid grid-cols-4 gap-1 py-2.5 px-1.5 bg-slate-50/80 dark:bg-slate-950/70 border border-slate-200/90 dark:border-slate-800/80 rounded-xl mb-3 text-center">
               <div>
                 <span class="text-[8.5px] font-bold text-slate-400 uppercase tracking-wider block">SERIGRAFIA</span>
@@ -1519,7 +1617,6 @@
               </div>
             </div>
 
-            <!-- Rodapé Programação Diária -->
             <div class="pt-2.5 border-t border-slate-100 dark:border-slate-800/80 flex items-center justify-between text-[11px] mb-2">
               <div class="flex items-center space-x-1.5">
                 <svg class="w-3.5 h-3.5 text-indigo-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -1533,7 +1630,6 @@
               </div>
             </div>
 
-            <!-- Chips de Datas -->
             <div class="flex items-center space-x-1.5 overflow-x-auto no-scrollbar py-0.5">
               ${chips.join('')}
             </div>
@@ -1558,13 +1654,13 @@
       container.innerHTML = dataCorte.map(row => {
         let chips = [];
         let count = 0;
-         currentDates.forEach(dk => {
+        currentDates.forEach(dk => {
           const v = row.dates[dk];
           const valorChip = v ? (v.saldoCorte > 0 ? v.saldoCorte : v.total) : 0;
           if (v && valorChip > 0) {
             count++;
             chips.push(`
-              <button onclick="openDetailSidebar('${encodeURIComponent(row.apoio)}', '${encodeURIComponent(row.modelo)}', '${dk}')" class="flex-shrink-0 bg-slate-50 active:bg-emerald-100 border border-slate-200 dark:bg-slate-950/80 dark:active:bg-emerald-950/40 dark:border-slate-800 active:scale-95 transition rounded-xl px-2.5 py-1.5 text-center cursor-pointer min-w-[68px]">
+              <button onclick="openDetailSidebar('${encodeURIComponent(row.apoio)}', '${encodeURIComponent(row.modelo)}', '${dk}')" class="flex-shrink-0 bg-slate-50 active:bg-emerald-100 border border-slate-200 dark:bg-slate-950/80 dark:active:bg-emerald-950/40 dark:border-slate-800 active:scale-95 transition rounded-xl px-2.5 py-1.5 text-center cursor-pointer min-w-[72px]">
                 <span class="text-[10px] text-slate-500 dark:text-slate-400 font-bold block">${dk}</span>
                 <span class="text-xs font-black text-slate-900 dark:text-white font-excel block">${valorChip.toLocaleString('pt-BR')}</span>
                 <span class="text-[9px] text-emerald-600 dark:text-emerald-400 font-bold block">A:${v.auto}|M:${v.manual}</span>
@@ -1646,10 +1742,23 @@
           const v = row.dates[dk];
           if (v && v > 0) {
             count++;
+            const solaDia = getSolaStatusForDate(row, dk);
+            let chipStyle = "bg-slate-50 active:bg-purple-100 border-slate-200 dark:bg-slate-950/80 dark:active:bg-purple-950/40 dark:border-slate-800";
+            let badgeSola = "";
+
+            if (solaDia === 'ok') {
+              chipStyle = "bg-emerald-50/90 border-emerald-400 dark:bg-emerald-950/50 dark:border-emerald-600";
+              badgeSola = `<span class="text-[8.5px] font-extrabold text-emerald-700 dark:text-emerald-400 uppercase block">SOLA OK</span>`;
+            } else if (solaDia === 'flc') {
+              chipStyle = "bg-amber-50/90 border-amber-400 dark:bg-amber-950/50 dark:border-amber-600";
+              badgeSola = `<span class="text-[8.5px] font-extrabold text-amber-700 dark:text-amber-400 uppercase block">SOLA FLC</span>`;
+            }
+
             chips.push(`
-              <button onclick="openDetailSidebar('${encodeURIComponent(row.serigrafia)}', '${encodeURIComponent(row.modelo)}', '${dk}')" class="flex-shrink-0 bg-slate-50 active:bg-purple-100 border border-slate-200 dark:bg-slate-950/80 dark:active:bg-purple-950/40 dark:border-slate-800 active:scale-95 transition rounded-xl px-3 py-1.5 text-center cursor-pointer min-w-[60px]">
+              <button onclick="openDetailSidebar('${encodeURIComponent(row.serigrafia)}', '${encodeURIComponent(row.modelo)}', '${dk}')" class="flex-shrink-0 ${chipStyle} border active:scale-95 transition rounded-xl px-3 py-1.5 text-center cursor-pointer min-w-[66px]">
                 <span class="text-[10px] text-slate-500 dark:text-slate-400 font-bold block">${dk}</span>
                 <span class="text-xs font-black text-slate-900 dark:text-white font-excel block">${v.toLocaleString('pt-BR')}</span>
+                ${badgeSola}
               </button>
             `);
           }
@@ -1676,7 +1785,6 @@
               </div>
             </div>
 
-            <!-- Grade 2x2 de Indicadores -->
             <div class="grid grid-cols-2 gap-2 mb-3">
               <div class="bg-slate-50/90 dark:bg-slate-950/60 border border-slate-200/80 dark:border-slate-800 rounded-xl px-3 py-2 flex items-center justify-between">
                 <span class="text-[11px] font-medium text-slate-500 dark:text-slate-400">Pess. Apoio</span>
@@ -1696,7 +1804,6 @@
               </div>
             </div>
 
-            <!-- Caixa Central de 4 Colunas -->
             <div class="grid grid-cols-4 gap-1 py-2.5 px-1.5 bg-slate-50/80 dark:bg-slate-950/70 border border-slate-200/90 dark:border-slate-800/80 rounded-xl mb-3 text-center">
               <div>
                 <span class="text-[8.5px] font-bold text-slate-400 uppercase tracking-wider block">SERIGRAFIA</span>
@@ -1769,10 +1876,23 @@
           const v = row.dates[dk];
           if (v && v > 0) {
             count++;
+            const solaDia = getSolaStatusForDate(row, dk);
+            let chipStyle = "bg-slate-50 active:bg-teal-100 border-slate-200 dark:bg-slate-950/80 dark:active:bg-teal-600/30 dark:border-slate-800";
+            let badgeSola = "";
+
+            if (solaDia === 'ok') {
+              chipStyle = "bg-emerald-50/90 border-emerald-400 dark:bg-emerald-950/50 dark:border-emerald-600";
+              badgeSola = `<span class="text-[8.5px] font-extrabold text-emerald-700 dark:text-emerald-400 uppercase block">SOLA OK</span>`;
+            } else if (solaDia === 'flc') {
+              chipStyle = "bg-amber-50/90 border-amber-400 dark:bg-amber-950/50 dark:border-amber-600";
+              badgeSola = `<span class="text-[8.5px] font-extrabold text-amber-700 dark:text-amber-400 uppercase block">SOLA FLC</span>`;
+            }
+
             chips.push(`
-              <button onclick="openDetailSidebar('${encodeURIComponent(row.apoio)}', '${encodeURIComponent(row.modelo)}', '${dk}')" class="flex-shrink-0 bg-slate-50 active:bg-teal-100 border border-slate-200 dark:bg-slate-950/80 dark:active:bg-teal-600/30 dark:border-slate-800 active:scale-95 transition rounded-xl px-3 py-1.5 text-center cursor-pointer min-w-[60px]">
+              <button onclick="openDetailSidebar('${encodeURIComponent(row.apoio)}', '${encodeURIComponent(row.modelo)}', '${dk}')" class="flex-shrink-0 ${chipStyle} border active:scale-95 transition rounded-xl px-3 py-1.5 text-center cursor-pointer min-w-[66px]">
                 <span class="text-[10px] text-slate-500 dark:text-slate-400 font-bold block">${dk}</span>
                 <span class="text-xs font-black text-slate-900 dark:text-white font-excel block">${v.toLocaleString('pt-BR')}</span>
+                ${badgeSola}
               </button>
             `);
           }
@@ -1782,9 +1902,7 @@
           ? `<span class="px-2 py-0.5 rounded-full text-[9.5px] font-black bg-purple-100 text-purple-800 dark:bg-purple-950 dark:text-purple-300 border border-purple-300 dark:border-purple-800">SERIG</span>`
           : `<span class="px-2 py-0.5 rounded-full text-[9.5px] font-black bg-teal-100 text-teal-800 dark:bg-teal-950 dark:text-teal-300 border border-teal-300 dark:border-teal-800">ENF</span>`;
 
-        const soladoBadge = (row.sola && row.sola !== '---' && row.sola !== '')
-          ? `<span class="inline-flex items-center space-x-1 px-2.5 py-0.5 rounded-full text-[9.5px] font-extrabold bg-emerald-50 text-emerald-700 dark:bg-emerald-950/90 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800/80"><span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span><span>Solado: OK</span></span>`
-          : `<span class="px-2.5 py-0.5 rounded-full text-[9.5px] font-extrabold bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-400 border border-slate-200 dark:border-slate-700">Sem Solado</span>`;
+        const soladoBadge = buildSoladoCardBadge(row);
 
         return `
           <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800/90 rounded-2xl p-4 relative overflow-hidden shadow-xs">
@@ -1807,7 +1925,6 @@
               </div>
             </div>
 
-            <!-- Grade 2x2 de Indicadores -->
             <div class="grid grid-cols-2 gap-2 mb-3">
               <div class="bg-slate-50/90 dark:bg-slate-950/60 border border-slate-200/80 dark:border-slate-800 rounded-xl px-3 py-2 flex items-center justify-between">
                 <span class="text-[11px] font-medium text-slate-500 dark:text-slate-400">Pess. Apoio</span>
@@ -1827,7 +1944,6 @@
               </div>
             </div>
 
-            <!-- Caixa Central de 4 Colunas -->
             <div class="grid grid-cols-4 gap-1 py-2.5 px-1.5 bg-slate-50/80 dark:bg-slate-950/70 border border-slate-200/90 dark:border-slate-800/80 rounded-xl mb-3 text-center">
               <div>
                 <span class="text-[8.5px] font-bold text-slate-400 uppercase tracking-wider block">SERIGRAFIA</span>
@@ -1960,13 +2076,19 @@
           const lote = item.LOTE || item.NUM_LOTE || '---';
           const descricao = item.DESCRICAO || item.NOME_PRODUTO || modelo;
           const cor = item.COR || item.DESC_COR || 'Não informada';
-          const embarque = item.DATA_EMBARQUE || item.EMBARQUE || '---';
+          const embarque = getStrictCleanDate(item.DATA_EMBARQUE || item.EMBARQUE) || item.DATA_EMBARQUE || item.EMBARQUE || '---';
 
-          const soladoRaw = item.SOLA || item.SOLADO || item.DESC_SOLA || '';
-          const temSolado = soladoRaw && String(soladoRaw).trim() !== '' && String(soladoRaw).trim() !== '---';
-          const soladoBadge = temSolado
-            ? `<span class="px-2 py-0.5 rounded text-[10px] font-extrabold bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-400 border border-emerald-300 dark:border-emerald-800">Sim (${soladoRaw})</span>`
-            : `<span class="px-2 py-0.5 rounded text-[10px] font-extrabold bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-400">Não informado</span>`;
+          const soladoRaw = String(item.SOLA || item.SOLADO || item.DESC_SOLA || '').trim();
+          const soladoLower = soladoRaw.toLowerCase();
+          const temSolado = soladoRaw !== '' && soladoRaw !== '---' && soladoLower !== '#n/a';
+          let soladoBadge = `<span class="px-2 py-0.5 rounded text-[10px] font-extrabold bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-400">Não informado</span>`;
+          if (temSolado) {
+            if (soladoLower === 'flc') {
+              soladoBadge = `<span class="px-2 py-0.5 rounded text-[10px] font-extrabold bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-400 border border-amber-300 dark:border-amber-800">FLC (${soladoRaw})</span>`;
+            } else {
+              soladoBadge = `<span class="px-2 py-0.5 rounded text-[10px] font-extrabold bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-400 border border-emerald-300 dark:border-emerald-800">Sim (${soladoRaw})</span>`;
+            }
+          }
 
           listContainer.insertAdjacentHTML('beforeend', `
             <div class="bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800/90 rounded-2xl p-3.5 space-y-2">
@@ -2020,7 +2142,7 @@
       const inputs = document.getElementById('modalDateInputs');
       const currentTabDates = tabDateFilters[currentTab].allDates;
 
-      const tabNames = { apo: 'Apoio Almox', corte: 'Visão Corte', serigrafia: 'Serigrafia', retorno: 'Retorno' };
+      const tabNames = {apoio: 'Apoio Almox', corte: 'Visão Corte', serigrafia: 'Serigrafia', retorno: 'Retorno'};
       title.textContent = `Filtrar Período (${tabNames[currentTab] || ''})`;
       const curStart = tabDateFilters[currentTab].start;
       const curEnd = tabDateFilters[currentTab].end;
@@ -2065,7 +2187,7 @@
       closeDateModal();
     }
 
-function updateStatus(color, text) {
+    function updateStatus(color, text) {
       const badge = document.getElementById('statusBadge');
       const dot = document.getElementById('statusDot');
       const label = document.getElementById('statusText');
@@ -2133,7 +2255,7 @@ function updateStatus(color, text) {
             let cellsHtml = "";
 
             printDatesList.forEach((dk, i) => {
-              const v = r.dates[dk] || { auto: 0, manual: 0 };
+              const v = r.dates[dk] || {auto: 0, manual: 0};
               rowAutoSum += v.auto;
               rowManualSum += v.manual;
               if (v.auto > 0) daysAuto++;
@@ -2280,13 +2402,25 @@ function updateStatus(color, text) {
                 rowSum += val;
                 groupDateSums[i] += val;
                 grandDateSums[i] += val;
-                return `<td>${val}</td>`;
+
+                const solaDia = getSolaStatusForDate(r, dk);
+                let cellClass = '';
+                if (solaDia === 'ok') cellClass = ' class="sola-ok"';
+                else if (solaDia === 'flc') cellClass = ' class="sola-flc"';
+
+                return `<td${cellClass}>${val}</td>`;
               }
               return `<td></td>`;
             }).join('');
 
             groupTotal += rowSum;
             grandTotal += rowSum;
+
+            const solaInfo = getConsolidatedRowSola(r);
+            let solaColClass = '';
+            if (solaInfo.type === 'ok') solaColClass = ' class="sola-ok"';
+            else if (solaInfo.type === 'flc') solaColClass = ' class="sola-flc"';
+            else if (solaInfo.type === 'mixed') solaColClass = ' class="sola-mixed"';
 
             bodyRows += `
               <tr>
@@ -2301,7 +2435,7 @@ function updateStatus(color, text) {
                 <td>${r.maqProg || ''}</td>
                 <td>${r.montagem || ''}</td>
                 <td>${r.pessMont || ''}</td>
-                <td>${r.sola || ''}</td>
+                <td${solaColClass}>${solaInfo.text}</td>
                 <td style="text-align:left;">${r.familia || ''}</td>
                 ${dateCells}
                 <td style="font-weight:bold;">${rowSum > 0 ? rowSum : ''}</td>
@@ -2372,6 +2506,9 @@ function updateStatus(color, text) {
             table { width: 100%; border-collapse: collapse; font-family: "Courier New", Courier, monospace; }
             th { background-color: #0f172a !important; color: #ffffff !important; padding: 2.5px 2px; border: 1px solid #334155; font-size: 6.5px; text-align: center; font-weight: bold; }
             td { border: 1px solid #cbd5e1; padding: 2px 2px; text-align: center; font-size: 7px; white-space: nowrap; }
+            .sola-ok { background-color: #bbf7d0 !important; color: #14532d !important; font-weight: bold !important; }
+            .sola-flc { background-color: #fde68a !important; color: #78350f !important; font-weight: bold !important; }
+            .sola-mixed { background: linear-gradient(90deg, #bbf7d0 50%, #fde68a 50%) !important; color: #0f172a !important; font-weight: bold !important; }
             .subtotal td { background-color: #cbd5e1 !important; font-weight: bold !important; border-top: 1px solid #94a3b8; border-bottom: 1.5px solid #64748b; color: #000 !important; }
             .grandtotal td { background-color: #94a3b8 !important; font-weight: 800 !important; color: #000 !important; border-top: 2px solid #475569; border-bottom: 2px solid #0f172a; }
             thead { display: table-header-group; }
@@ -2387,7 +2524,7 @@ function updateStatus(color, text) {
       printWindow.document.close();
       printWindow.focus();
       setTimeout(() => {
-        try { printWindow.print(); } catch (e) { }
+        try {printWindow.print();} catch (e) { }
       }, 350);
     }
 
@@ -2402,6 +2539,9 @@ function updateStatus(color, text) {
             table { border-collapse: collapse; }
             th { background-color: #0f172a; color: #ffffff; font-weight: bold; border: 1px solid #334155; padding: 5px 8px; text-align: center; }
             td { border: 1px solid #cbd5e1; padding: 4px 6px; font-size: 9.5pt; text-align: center; }
+            .sola-ok { background-color: #bbf7d0; color: #14532d; font-weight: bold; }
+            .sola-flc { background-color: #fde68a; color: #78350f; font-weight: bold; }
+            .sola-mixed { background-color: #fef3c7; color: #0f172a; font-weight: bold; }
             .subtotal td { background-color: #cbd5e1; font-weight: bold; color: #0f172a; }
             .grandtotal td { background-color: #94a3b8; font-weight: bold; color: #020617; }
           </style>
@@ -2410,7 +2550,7 @@ function updateStatus(color, text) {
         </html>
       `;
 
-      const blob = new Blob(['\ufeff' + excelDocument], { type: 'application/vnd.ms-excel;charset=utf-8' });
+      const blob = new Blob(['\ufeff' + excelDocument], {type: 'application/vnd.ms-excel;charset=utf-8'});
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
