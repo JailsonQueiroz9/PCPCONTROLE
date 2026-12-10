@@ -157,6 +157,20 @@ function renderCurrentTab() {
     }
   }
 
+  // Exibe a caixa seletora APENAS na aba Plano de Corte
+  const selectorWrapper = document.getElementById('apoioModeloSelectorWrapper');
+  const searchInputWrapper = document.getElementById('searchInput')?.parentElement;
+  if (selectorWrapper) {
+    if (currentTab === 'planoCorte') {
+      selectorWrapper.classList.remove('hidden');
+      if (searchInputWrapper) searchInputWrapper.className = "relative flex-1 sm:w-72";
+    } else {
+      selectorWrapper.classList.add('hidden');
+      document.getElementById('apoioModeloDropdown')?.classList.add('hidden');
+      if (searchInputWrapper) searchInputWrapper.className = "relative flex-1 sm:w-96";
+    }
+  }
+
   if (layoutMode === 'table') {
     renderDesktopMatrix();
     return;
@@ -203,10 +217,10 @@ function renderDesktopMatrix() {
   const isRetorno = (currentTab === 'retorno');
 
   const titles = {
-    apoio: "Matriz Consolidada - Visão Apoio",
-    corte: "Matriz Consolidada - Visão Corte",
-    serigrafia: "Matriz Consolidada - Visão Serigrafia",
-    retorno: "Matriz Consolidada - Retorno do Alinhamento"
+    apoio: "Visão Apoio",
+    corte: "Visão Corte",
+    serigrafia: "Visão Serigrafia",
+    retorno: "Retorno do Alinhamento"
   };
   document.getElementById('sectionFeedTitle').textContent = titles[currentTab] || "Matriz Consolidada";
 
@@ -506,9 +520,13 @@ function renderDesktopMatrix() {
 
   const grandCells = datesList.map((_, i) => `<td class="px-2.5 py-2 text-center font-black font-excel border-r border-slate-700">${grandDateSums[i] > 0 ? grandDateSums[i].toLocaleString('pt-BR') : ''}</td>`).join('');
 
+  const matrixWrapperStyle = isRetorno
+    ? 'style="height: calc(100vh - 76px); max-height: calc(100vh - 76px);"'
+    : '';
+
   container.innerHTML = `
     <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-sm overflow-hidden">
-      <div class="desktop-matrix-wrapper">
+      <div class="desktop-matrix-wrapper" ${matrixWrapperStyle}>
         <table class="desktop-matrix-table">
           <thead>${thead}</thead>
           <tbody>
@@ -1523,7 +1541,7 @@ function renderFollowSquareHtml(val) {
 }
 
 function renderPlanoCorteMatrix(container) {
-  document.getElementById('sectionFeedTitle').textContent = `Matriz Consolidada - Plano de Corte (${dataPlanoCorte.length} OPs)`;
+  document.getElementById('sectionFeedTitle').textContent = `Plano de Corte (${dataPlanoCorte.length} OPs)`;
   document.getElementById('subFilterRetorno')?.classList.add('hidden');
 
   if (dataPlanoCorte.length === 0) {
@@ -1634,7 +1652,7 @@ function renderPlanoCorteMatrix(container) {
 
   container.innerHTML = `
     <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-sm overflow-hidden">
-      <div class="desktop-matrix-wrapper" style="max-height: calc(100vh - 155px);">
+      <div class="desktop-matrix-wrapper" style="height: calc(100vh - 76px); max-height: calc(100vh - 76px);">
         <table class="desktop-matrix-table">
           <thead>${thead}</thead>
           <tbody>

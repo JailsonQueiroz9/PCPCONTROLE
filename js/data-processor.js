@@ -3,7 +3,6 @@
  */
 
 function rebuildAllData() {
-
   const passesSelectorFilter = (apoioVal, modeloVal) => {
     if (!selectedApoioModeloFilter || selectedApoioModeloFilter.size === 0) return true;
     const aKey = `APOIO::${String(apoioVal || '').trim().toUpperCase()}`;
@@ -11,10 +10,12 @@ function rebuildAllData() {
     return selectedApoioModeloFilter.has(aKey) || selectedApoioModeloFilter.has(mKey);
   };
 
-  
-
-  const query = activeSearchQuery.toLowerCase();
-  
+  // Lê o texto de busca isolado de cada aba individualmente
+  const queryApoio = String(tabSearchQueries.apoio || '').trim().toLowerCase();
+  const queryCorte = String(tabSearchQueries.corte || '').trim().toLowerCase();
+  const querySerig = String(tabSearchQueries.serigrafia || '').trim().toLowerCase();
+  const queryRetorno = String(tabSearchQueries.retorno || '').trim().toLowerCase();
+  const queryPlanoCorte = String(tabSearchQueries.planoCorte || '').trim().toLowerCase();
 
   const giroByModelo = new Map();
   const giroOpsPorModelo = new Set();
@@ -134,10 +135,10 @@ function rebuildAllData() {
     const sola = String(item.SOLA || '').trim();
     const familia = String(item['FAMÍLIA_'] || item.FAMILIA || 'ENSACADO').trim();
 
-    if (query) {
-      const match = apoio.toLowerCase().includes(query) || modelo.toLowerCase().includes(query) ||
-        serigrafia.toLowerCase().includes(query) || costura.toLowerCase().includes(query) ||
-        familia.toLowerCase().includes(query);
+    if (queryApoio) {
+      const match = apoio.toLowerCase().includes(queryApoio) || modelo.toLowerCase().includes(queryApoio) ||
+        serigrafia.toLowerCase().includes(queryApoio) || costura.toLowerCase().includes(queryApoio) ||
+        familia.toLowerCase().includes(queryApoio);
       if (!match) continue;
     }
 
@@ -194,9 +195,9 @@ function rebuildAllData() {
     const modelo = String(item.MODELO || item.NOME_PRODUTO || '---').trim();
     const status = String(item.STATUS_CORTE || item.STATUS_DA_OPERAÇÃO || 'EM GIRO').trim();
 
-    if (query) {
-      const match = apoio.toLowerCase().includes(query) || modelo.toLowerCase().includes(query) ||
-        serig.toLowerCase().includes(query) || status.toLowerCase().includes(query);
+    if (queryCorte) {
+      const match = apoio.toLowerCase().includes(queryCorte) || modelo.toLowerCase().includes(queryCorte) ||
+        serig.toLowerCase().includes(queryCorte) || status.toLowerCase().includes(queryCorte);
       if (!match) continue;
     }
 
@@ -259,9 +260,9 @@ function rebuildAllData() {
     const pessMont = item['PESS_MONT.'] !== undefined && item['PESS_MONT.'] !== null ? String(item['PESS_MONT.']) : '0';
     const cor = item.COR || item.DESC_COR || 'Cor padrão';
 
-    if (query) {
-      const match = serigrafia.toLowerCase().includes(query) || modelo.toLowerCase().includes(query) ||
-        apoio.toLowerCase().includes(query) || cor.toLowerCase().includes(query);
+    if (querySerig) {
+      const match = serigrafia.toLowerCase().includes(querySerig) || modelo.toLowerCase().includes(querySerig) ||
+        apoio.toLowerCase().includes(querySerig) || cor.toLowerCase().includes(querySerig);
       if (!match) continue;
     }
 
@@ -323,10 +324,10 @@ function rebuildAllData() {
     const familia = String(item['FAMÍLIA_'] || item.FAMILIA || 'ENSACADO').trim();
     const tipoOrigem = getTipoRetorno(item);
 
-    if (query) {
-      const match = apoio.toLowerCase().includes(query) || modelo.toLowerCase().includes(query) ||
-        serigrafia.toLowerCase().includes(query) || costura.toLowerCase().includes(query) ||
-        familia.toLowerCase().includes(query) || tipoOrigem.toLowerCase().includes(query);
+    if (queryRetorno) {
+      const match = apoio.toLowerCase().includes(queryRetorno) || modelo.toLowerCase().includes(queryRetorno) ||
+        serigrafia.toLowerCase().includes(queryRetorno) || costura.toLowerCase().includes(queryRetorno) ||
+        familia.toLowerCase().includes(queryRetorno) || tipoOrigem.toLowerCase().includes(queryRetorno);
       if (!match) continue;
     }
 
@@ -357,7 +358,6 @@ function rebuildAllData() {
   }
   dataRetorno = Array.from(mapRetorno.values());
 
-
   // 5. PLANO DE CORTE (Matriz Consolidada Completa com Apoio + Programação + Follow)
   const pcStart = tabDateFilters.planoCorte.start ? parseDateToNumber(tabDateFilters.planoCorte.start) : 0;
   const pcEnd = tabDateFilters.planoCorte.end ? parseDateToNumber(tabDateFilters.planoCorte.end) : 99999999;
@@ -383,6 +383,10 @@ function rebuildAllData() {
 
     const apoio = getLinhaApoioAlmox(item) || String(item.LINHA_APOIO_HEIJUNKA_ || 'SEM ALMOX').trim();
     const modelo = String(item.MODELO || item.NOME_PRODUTO || '---').trim();
+
+    // Aplica o filtro da Caixa Seletora APENAS na aba Plano de Corte
+    if (!passesSelectorFilter(apoio, modelo)) continue;
+
     const modUpper = modelo.toUpperCase();
 
     const pessApoio = getPessApoio(item);
@@ -437,18 +441,18 @@ function rebuildAllData() {
       if (dNum < pcStart || dNum > pcEnd) continue;
     }
 
-    if (query) {
-      const match = apoio.toLowerCase().includes(query) ||
-        modelo.toLowerCase().includes(query) ||
-        nomeProduto.toLowerCase().includes(query) ||
-        lote.toLowerCase().includes(query) ||
-        ordem.toLowerCase().includes(query) ||
-        abastecido.toLowerCase().includes(query) ||
-        familia.toLowerCase().includes(query) ||
-        followM2.toLowerCase().includes(query) ||
-        followPar.toLowerCase().includes(query) ||
-        followUnd.toLowerCase().includes(query) ||
-        followTecelagem.toLowerCase().includes(query);
+    if (queryPlanoCorte) {
+      const match = apoio.toLowerCase().includes(queryPlanoCorte) ||
+        modelo.toLowerCase().includes(queryPlanoCorte) ||
+        nomeProduto.toLowerCase().includes(queryPlanoCorte) ||
+        lote.toLowerCase().includes(queryPlanoCorte) ||
+        ordem.toLowerCase().includes(queryPlanoCorte) ||
+        abastecido.toLowerCase().includes(queryPlanoCorte) ||
+        familia.toLowerCase().includes(queryPlanoCorte) ||
+        followM2.toLowerCase().includes(queryPlanoCorte) ||
+        followPar.toLowerCase().includes(queryPlanoCorte) ||
+        followUnd.toLowerCase().includes(queryPlanoCorte) ||
+        followTecelagem.toLowerCase().includes(queryPlanoCorte);
       if (!match) continue;
     }
 
@@ -504,7 +508,7 @@ function sortCurrentDataset() {
   if (currentTab === 'retorno') dataRetorno.sort(sortByApoioSequence);
   if (currentTab === 'planoCorte') {
     dataPlanoCorte.sort((a, b) => {
-      const cmp = compareApoioKeys(a.linha, b.linha);
+      const cmp = compareApoioKeys(a.apoio, b.apoio);
       if (cmp !== 0) return cmp;
       return String(a.ordem || '').localeCompare(String(b.ordem || ''), undefined, { numeric: true });
     });

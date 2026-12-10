@@ -6,10 +6,17 @@ const API_URL = "https://script.google.com/macros/s/AKfycbxAMkZt3szyJ9T2-Dp001LA
 const CACHE_KEY = "DASHBOARD_PIVOT_DATA_MOBILE_V7";
 const THEME_KEY = "PCP_THEME_PREFERENCE";
 
-let currentTab = 'apoio';
+let currentTab = 'planoCorte';
 let layoutMode = window.innerWidth >= 1024 ? 'table' : 'cards';
 let rawApiRecords = [];
 let activeSearchQuery = "";
+let tabSearchQueries = {
+  apoio: "",
+  corte: "",
+  serigrafia: "",
+  retorno: "",
+  planoCorte: ""
+};
 let sortDescending = true;
 let retornoFilterMode = 'todos';
 

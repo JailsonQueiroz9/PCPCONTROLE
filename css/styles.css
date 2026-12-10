@@ -70,7 +70,8 @@ body {
 
 /* Tabela Matriz Desktop (Sticky Headers e Colunas Fixas) */
 .desktop-matrix-wrapper {
-  max-height: calc(100vh - 245px);
+  width: 100%;
+  max-height: calc(100vh - 185px);
   overflow: auto;
   position: relative;
 }

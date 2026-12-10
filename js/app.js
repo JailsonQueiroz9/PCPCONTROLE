@@ -47,6 +47,46 @@ function toggleThemeMode() {
   }
 }
 
+function toggleLeftSidebar() {
+  const sidebar = document.getElementById('leftNavSidebar');
+  const backdrop = document.getElementById('leftSidebarBackdrop');
+  const btnShowDesk = document.getElementById('btnShowLeftSidebarDesk');
+  if (!sidebar) return;
+
+  if (window.innerWidth >= 1024) {
+    // Modo Desktop: oculta/mostra o sidebar e expande a tabela
+    const isHiddenDesk = sidebar.classList.toggle('lg:hidden');
+    if (btnShowDesk) {
+      if (isHiddenDesk) {
+        btnShowDesk.classList.remove('hidden');
+        btnShowDesk.classList.add('inline-flex');
+      } else {
+        btnShowDesk.classList.add('hidden');
+        btnShowDesk.classList.remove('inline-flex');
+      }
+    }
+  } else {
+    // Modo Mobile: abre/fecha como gaveta sobreposta
+    const isClosed = sidebar.classList.contains('-translate-x-full');
+    if (isClosed) {
+      sidebar.classList.remove('-translate-x-full');
+      if (backdrop) backdrop.classList.remove('hidden');
+    } else {
+      sidebar.classList.add('-translate-x-full');
+      if (backdrop) backdrop.classList.add('hidden');
+    }
+  }
+}
+
+function closeLeftSidebarMobile() {
+  if (window.innerWidth < 1024) {
+    const sidebar = document.getElementById('leftNavSidebar');
+    const backdrop = document.getElementById('leftSidebarBackdrop');
+    if (sidebar) sidebar.classList.add('-translate-x-full');
+    if (backdrop) backdrop.classList.add('hidden');
+  }
+}
+
 function toggleActionsMenu(event) {
   if (event) event.stopPropagation();
   const menu = document.getElementById('actionsMenu');
@@ -139,35 +179,42 @@ function switchActiveTab(tabName) {
   currentTab = tabName;
 
   const tabs = ['apoio', 'corte', 'serigrafia', 'retorno', 'planoCorte'];
-  const inactiveMobile = "px-3.5 py-1.5 rounded-full font-semibold bg-slate-200 text-slate-700 dark:bg-slate-900 dark:text-slate-400 border border-slate-300 dark:border-slate-800 flex-shrink-0 cursor-pointer transition";
-  const activeMobile = "px-3.5 py-1.5 rounded-full font-bold flex items-center space-x-1.5 bg-blue-600 text-white shadow-sm flex-shrink-0 cursor-pointer transition";
-
-  const inactiveDesk = "px-3.5 py-1.5 rounded-full font-semibold bg-slate-100 hover:bg-slate-200/80 text-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800 dark:text-slate-400 border border-slate-200 dark:border-slate-800 cursor-pointer transition";
-  const activeDesk = "px-3.5 py-1.5 rounded-full font-bold flex items-center space-x-1.5 bg-blue-600 text-white shadow-xs cursor-pointer transition";
+  const inactiveDesk = "w-full flex items-center space-x-2.5 px-3 py-2.5 rounded-xl font-semibold text-xs text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer transition text-left";
+  const activeDesk = "w-full flex items-center space-x-2.5 px-3 py-2.5 rounded-xl font-bold text-xs bg-blue-600 text-white shadow-xs cursor-pointer transition text-left";
 
   tabs.forEach(t => {
     const cap = t.charAt(0).toUpperCase() + t.slice(1);
-    const elMob = document.getElementById('tab' + cap);
     const elDesk = document.getElementById('tab' + cap + 'Desk');
-    if (elMob) elMob.className = (t === tabName) ? activeMobile : inactiveMobile;
     if (elDesk) elDesk.className = (t === tabName) ? activeDesk : inactiveDesk;
   });
 
   const logo = document.getElementById('badgeLogo');
-  if (tabName === 'corte') logo.className = "w-9 h-9 rounded-xl bg-emerald-600 flex items-center justify-center font-black text-white text-xs tracking-wider shadow-md shadow-emerald-600/30 flex-shrink-0";
-  else if (tabName === 'serigrafia') logo.className = "w-9 h-9 rounded-xl bg-purple-600 flex items-center justify-center font-black text-white text-xs tracking-wider shadow-md shadow-purple-600/30 flex-shrink-0";
-  else if (tabName === 'retorno') logo.className = "w-9 h-9 rounded-xl bg-teal-600 flex items-center justify-center font-black text-white text-xs tracking-wider shadow-md shadow-teal-600/30 flex-shrink-0";
-  else if (tabName === 'planoCorte') logo.className = "w-9 h-9 rounded-xl bg-indigo-600 flex items-center justify-center font-black text-white text-xs tracking-wider shadow-md shadow-indigo-600/30 flex-shrink-0";
-  else logo.className = "w-9 h-9 rounded-xl bg-blue-600 flex items-center justify-center font-black text-white text-xs tracking-wider shadow-md shadow-blue-600/30 flex-shrink-0";
+  if (logo) {
+    if (tabName === 'corte') logo.className = "w-9 h-9 rounded-xl bg-emerald-600 flex items-center justify-center font-black text-white text-xs tracking-wider shadow-md shadow-emerald-600/30 flex-shrink-0";
+    else if (tabName === 'serigrafia') logo.className = "w-9 h-9 rounded-xl bg-purple-600 flex items-center justify-center font-black text-white text-xs tracking-wider shadow-md shadow-purple-600/30 flex-shrink-0";
+    else if (tabName === 'retorno') logo.className = "w-9 h-9 rounded-xl bg-teal-600 flex items-center justify-center font-black text-white text-xs tracking-wider shadow-md shadow-teal-600/30 flex-shrink-0";
+    else if (tabName === 'planoCorte') logo.className = "w-9 h-9 rounded-xl bg-indigo-600 flex items-center justify-center font-black text-white text-xs tracking-wider shadow-md shadow-indigo-600/30 flex-shrink-0";
+    else logo.className = "w-9 h-9 rounded-xl bg-blue-600 flex items-center justify-center font-black text-white text-xs tracking-wider shadow-md shadow-blue-600/30 flex-shrink-0";
+  }
+
+  activeSearchQuery = tabSearchQueries[tabName] || "";
+  const searchEl = document.getElementById('searchInput');
+  if (searchEl) searchEl.value = activeSearchQuery;
 
   rebuildAllData();
   renderCurrentTab();
 }
 
 function onSearchInput(val) {
-  activeSearchQuery = val.trim();
+  const cleanVal = String(val || '').trim();
+  tabSearchQueries[currentTab] = cleanVal;
+  activeSearchQuery = cleanVal;
   rebuildAllData();
   renderCurrentTab();
+}
+
+function handleSearch(val) {
+  onSearchInput(val);
 }
 
 function applyDateFilter() {
