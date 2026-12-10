@@ -7,8 +7,117 @@ function buildConsolidatedTableHtml() {
   const isSerig = (currentTab === 'serigrafia');
   const isRetorno = (currentTab === 'retorno');
 
+  if (currentTab === 'planoCorte') {
+    const groupsMap = new Map();
+    dataPlanoCorte.forEach(r => {
+      if (!groupsMap.has(r.apoio)) groupsMap.set(r.apoio, []);
+      groupsMap.get(r.apoio).push(r);
+    });
+    const sortedKeys = Array.from(groupsMap.keys()).sort(compareApoioKeys);
+
+    let bodyRows = "";
+    let grandTotal = 0;
+
+    sortedKeys.forEach(apoioKey => {
+      const rows = groupsMap.get(apoioKey);
+      let groupTotal = 0;
+
+      rows.forEach(r => {
+        groupTotal += r.qtdProgramada;
+        grandTotal += r.qtdProgramada;
+        bodyRows += `
+          <tr>
+            <td style="text-align:left;">${r.apoio}</td>
+            <td style="text-align:left; font-weight:bold;">${r.modelo}</td>
+            <td>${r.pessApoio || ''}</td>
+            <td>${r.freq || ''}</td>
+            <td>${r.supermercado > 0 ? r.supermercado : ''}</td>
+            <td>${r.giroApoio > 0 ? r.giroApoio : ''}</td>
+            <td>${r.serigrafia || ''}</td>
+            <td>${r.serigGiro > 0 ? r.serigGiro : ''}</td>
+            <td>${r.costura || ''}</td>
+            <td>${r.kanbanCost > 0 ? r.kanbanCost : ''}</td>
+            <td>${r.maqProg || ''}</td>
+            <td>${r.montagem || ''}</td>
+            <td>${r.sola || ''}</td>
+            <td style="text-align:left;">${r.familia || ''}</td>
+            <td>${r.semanaOriginal}</td>
+            <td>${formatEmbarqueCurto(r.dtEmbarque)}</td>
+            <td style="background:#dc2626; color:#fff; font-weight:bold;">${r.semanaProducao}</td>
+            <td style="text-align:left; font-weight:bold;">${r.nomeProduto}</td>
+            <td style="font-weight:bold;">${r.lote}</td>
+            <td style="font-weight:bold;">${r.ordem}</td>
+            <td style="font-weight:bold;">${r.qtdProgramada}</td>
+            <td style="text-align:left; font-weight:bold;">${r.abastecido}</td>
+            <td>${r.followM2 !== '---' ? r.followM2 : ''}</td>
+            <td>${r.followPar !== '---' ? r.followPar : ''}</td>
+            <td>${r.followUnd !== '---' ? r.followUnd : ''}</td>
+            <td>${r.followTecelagem !== '---' ? r.followTecelagem : ''}</td>
+            <td>${r.sola || ''}</td>
+          </tr>
+        `;
+      });
+
+      bodyRows += `
+        <tr class="subtotal">
+          <td colspan="20" style="text-align:left;"><strong>Subtotal ${apoioKey} (${rows.length} OPs)</strong></td>
+          <td><strong>${groupTotal}</strong></td>
+          <td colspan="6"></td>
+        </tr>
+      `;
+    });
+
+    return `
+      <table>
+        <thead>
+          <tr>
+            <th style="text-align:left;">APOIO</th>
+            <th style="text-align:left;">MODELO</th>
+            <th>P.APOIO</th>
+            <th>FREQ</th>
+            <th>SUP.</th>
+            <th>GIRO AP.</th>
+            <th>SERIG.</th>
+            <th>GIRO SER.</th>
+            <th>COSTURA</th>
+            <th>K.COST</th>
+            <th>MÁQ.</th>
+            <th>MONT.</th>
+            <th>SOLADO</th>
+            <th style="text-align:left;">FAMÍLIA</th>
+            <th>SEMANA ORIGINAL</th>
+            <th>DT_EMBARQUE</th>
+            <th>SEMANA PRODUÇÃO</th>
+            <th style="text-align:left;">NOME PRODUTO</th>
+            <th>LOTE (COR DO TALÃO)</th>
+            <th>ORDEM</th>
+            <th>QTD_PROGRAMADA</th>
+            <th style="text-align:left;">ABASTECIDO</th>
+            <th>FOLLOW M2</th>
+            <th>FOLLOW PAR</th>
+            <th>FOLLOW UND</th>
+            <th>FOLLOW TECELAGEM</th>
+            <th>SOLADO</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${bodyRows}
+          <tr class="grandtotal">
+            <td colspan="20" style="text-align:left;">TOTAL GERAL (${dataPlanoCorte.length} OPs)</td>
+            <td>${grandTotal}</td>
+            <td colspan="6"></td>
+          </tr>
+        </tbody>
+      </table>
+    `;
+  }
+
   if (isCorte) {
     const printDatesList = tabDateFilters.corte.sortedDates;
+    const todayNumPrint = parseDateToNumber(getTodayFormatted());
+    const diasUteisFuturosPrint = printDatesList.filter(dk => parseDateToNumber(dk) >= todayNumPrint).length;
+    const diasUteisCorteExport = diasUteisFuturosPrint > 0 ? diasUteisFuturosPrint : printDatesList.length;
+
     const groupsMap = new Map();
     dataCorte.forEach(r => {
       if (r.totalVolume <= 0) return;
@@ -43,16 +152,12 @@ function buildConsolidatedTableHtml() {
       rows.forEach(r => {
         let rowAutoSum = 0;
         let rowManualSum = 0;
-        let daysAuto = 0;
-        let daysManual = 0;
         let cellsHtml = "";
 
         printDatesList.forEach((dk, i) => {
           const v = r.dates[dk] || { auto: 0, manual: 0 };
           rowAutoSum += v.auto;
           rowManualSum += v.manual;
-          if (v.auto > 0) daysAuto++;
-          if (v.manual > 0) daysManual++;
           groupAutoDates[i] += v.auto;
           groupManualDates[i] += v.manual;
           grandAutoDates[i] += v.auto;
@@ -65,8 +170,8 @@ function buildConsolidatedTableHtml() {
         grandAutoAll += rowAutoSum;
         grandManualAll += rowManualSum;
 
-        const avgAuto = daysAuto > 0 ? Math.round(rowAutoSum / daysAuto) : 0;
-        const avgManual = daysManual > 0 ? Math.round(rowManualSum / daysManual) : 0;
+        const avgAuto = diasUteisCorteExport > 0 ? Math.round(rowAutoSum / diasUteisCorteExport) : 0;
+        const avgManual = diasUteisCorteExport > 0 ? Math.round(rowManualSum / diasUteisCorteExport) : 0;
 
         bodyRows += `
           <tr>
@@ -83,16 +188,12 @@ function buildConsolidatedTableHtml() {
       });
 
       let subCells = "";
-      let subDaysAuto = 0;
-      let subDaysManual = 0;
       printDatesList.forEach((_, i) => {
-        if (groupAutoDates[i] > 0) subDaysAuto++;
-        if (groupManualDates[i] > 0) subDaysManual++;
         subCells += `<td>${groupAutoDates[i] > 0 ? groupAutoDates[i] : ''}</td><td>${groupManualDates[i] > 0 ? groupManualDates[i] : ''}</td>`;
       });
 
-      const groupAvgAuto = subDaysAuto > 0 ? Math.round(groupAutoSum / subDaysAuto) : 0;
-      const groupAvgManual = subDaysManual > 0 ? Math.round(groupManualSum / subDaysManual) : 0;
+      const groupAvgAuto = diasUteisCorteExport > 0 ? Math.round(groupAutoSum / diasUteisCorteExport) : 0;
+      const groupAvgManual = diasUteisCorteExport > 0 ? Math.round(groupManualSum / diasUteisCorteExport) : 0;
 
       bodyRows += `
         <tr class="subtotal">
@@ -107,16 +208,12 @@ function buildConsolidatedTableHtml() {
     });
 
     let grandCells = "";
-    let gDaysAuto = 0;
-    let gDaysManual = 0;
     printDatesList.forEach((_, i) => {
-      if (grandAutoDates[i] > 0) gDaysAuto++;
-      if (grandManualDates[i] > 0) gDaysManual++;
       grandCells += `<td>${grandAutoDates[i] > 0 ? grandAutoDates[i] : ''}</td><td>${grandManualDates[i] > 0 ? grandManualDates[i] : ''}</td>`;
     });
 
-    const gAvgAuto = gDaysAuto > 0 ? Math.round(grandAutoAll / gDaysAuto) : 0;
-    const gAvgManual = gDaysManual > 0 ? Math.round(grandManualAll / gDaysManual) : 0;
+    const gAvgAuto = diasUteisCorteExport > 0 ? Math.round(grandAutoAll / diasUteisCorteExport) : 0;
+    const gAvgManual = diasUteisCorteExport > 0 ? Math.round(grandManualAll / diasUteisCorteExport) : 0;
 
     return `
       <table>
@@ -348,6 +445,34 @@ function exportToExcelStyled() {
   const a = document.createElement('a');
   a.href = url;
   a.download = `controle_pcp_${currentTab}_${new Date().toISOString().slice(0, 10)}.xls`;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+}
+
+function exportPlanoCorteCSV() {
+  const headers = ["Linha", "Marca", "Modelo", "Descricao", "Lote", "OP", "Qtd_Programada", "Saldo_Cort", "Status_Corte", "Status_Final", "Data_Original", "Data_Embarque"];
+  const rows = dataPlanoCorte.map(r => [
+    r.linha,
+    `"${r.marca.replace(/"/g, '""')}"`,
+    `"${r.modelo.replace(/"/g, '""')}"`,
+    `"${r.nomeProduto.replace(/"/g, '""')}"`,
+    r.lote,
+    r.ordem,
+    r.qtdProgramada,
+    r.saldoCort,
+    `"${r.statusCorte}"`,
+    `"${r.statusFinal}"`,
+    r.dataOriginal,
+    r.dataEmbarque
+  ].join(";"));
+
+  const csvContent = "\ufeff" + headers.join(";") + "\n" + rows.join("\n");
+  const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = `plano_de_corte_${new Date().toISOString().slice(0, 10)}.csv`;
   document.body.appendChild(a);
   a.click();
   document.body.removeChild(a);

@@ -411,3 +411,133 @@ function isValidCorteRecord(item) {
     return validStatuses.includes(String(st).trim().toUpperCase());
   });
 }
+
+function getFlexibleField(item, candidates) {
+  if (!item) return '---';
+  for (const k of candidates) {
+    if (item[k] !== undefined && item[k] !== null && String(item[k]).trim() !== '') {
+      return String(item[k]).trim();
+    }
+  }
+  const normTargets = candidates.map(c =>
+    c.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toUpperCase().replace(/[\s_\.]/g, '')
+  );
+  for (const key in item) {
+    const normKey = key.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toUpperCase().replace(/[\s_\.]/g, '');
+    if (normTargets.includes(normKey) && item[key] !== undefined && item[key] !== null && String(item[key]).trim() !== '') {
+      return String(item[key]).trim();
+    }
+  }
+  return '---';
+}
+
+function initResizableColumns(tableSelector = '.desktop-matrix-table') {
+  const table = document.querySelector(tableSelector);
+  if (!table) return;
+
+  const firstHeaderRow = table.querySelector('thead tr:first-child');
+  if (!firstHeaderRow) return;
+
+  // Conta o total real de colunas considerando colSpan
+  const topHeaders = Array.from(firstHeaderRow.children);
+  let totalCols = 0;
+  topHeaders.forEach(th => totalCols += (th.colSpan || 1));
+
+  // Cria ou reutiliza <colgroup> para o table-layout: fixed obedecer qualquer largura mínima
+  let colgroup = table.querySelector('colgroup');
+  if (!colgroup) {
+    colgroup = document.createElement('colgroup');
+    for (let i = 0; i < totalCols; i++) {
+      const col = document.createElement('col');
+      colgroup.appendChild(col);
+    }
+    table.insertBefore(colgroup, table.firstChild);
+  }
+
+  const cols = Array.from(colgroup.children);
+  let colCursor = 0;
+
+  topHeaders.forEach((th) => {
+    const span = th.colSpan || 1;
+    const startColIdx = colCursor;
+    colCursor += span;
+
+    // Aplica largura inicial (respeitando style.width do cabeçalho) ou salva pelo usuário
+    for (let c = startColIdx; c < startColIdx + span; c++) {
+      const savedW = customColumnWidths[`${currentTab}_c_${c}`];
+      if (savedW && cols[c]) {
+        cols[c].style.width = `${savedW}px`;
+      } else if (cols[c] && !cols[c].style.width) {
+        const explicitW = parseInt(th.style.width, 10);
+        const naturalW = explicitW > 0
+          ? Math.round(explicitW / span)
+          : Math.max(54, Math.min(260, Math.round(th.offsetWidth / span)));
+        cols[c].style.width = `${naturalW}px`;
+      }
+    }
+
+    if (th.querySelector('.col-resizer')) return;
+
+    const resizer = document.createElement('div');
+    resizer.className = 'col-resizer';
+    resizer.title = 'Arraste para alargar ou encolher a coluna';
+
+    resizer.addEventListener('click', (e) => e.stopPropagation());
+
+    resizer.addEventListener('mousedown', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+
+      const startX = e.pageX;
+      const startWidths = [];
+      for (let c = startColIdx; c < startColIdx + span; c++) {
+        startWidths.push(cols[c] ? cols[c].getBoundingClientRect().width : 70);
+      }
+      const totalStartW = startWidths.reduce((a, b) => a + b, 0);
+
+      resizer.classList.add('resizing');
+      document.body.style.cursor = 'col-resize';
+
+      const onMouseMove = (moveEvent) => {
+        const delta = moveEvent.pageX - startX;
+        const newTotalW = Math.max(28 * span, totalStartW + delta);
+        const ratio = newTotalW / totalStartW;
+
+        for (let i = 0; i < span; i++) {
+          const cIdx = startColIdx + i;
+          const w = Math.max(28, Math.round(startWidths[i] * ratio));
+          if (cols[cIdx]) cols[cIdx].style.width = `${w}px`;
+          customColumnWidths[`${currentTab}_c_${cIdx}`] = w;
+        }
+
+        // Atualiza posição sticky da 2ª coluna fixa caso a 1ª (Apoio) seja encolhida/alargada
+        if (cols[0]) {
+          const firstColW = cols[0].getBoundingClientRect().width;
+          table.querySelectorAll('.sticky-col-2').forEach(el => {
+            el.style.left = `${firstColW}px`;
+          });
+        }
+      };
+
+      const onMouseUp = () => {
+        resizer.classList.remove('resizing');
+        document.body.style.cursor = '';
+        document.removeEventListener('mousemove', onMouseMove);
+        document.removeEventListener('mouseup', onMouseUp);
+      };
+
+      document.addEventListener('mousemove', onMouseMove);
+      document.addEventListener('mouseup', onMouseUp);
+    });
+
+    th.appendChild(resizer);
+  });
+
+  // Garante alinhamento inicial da 2ª coluna fixa
+  if (cols[0]) {
+    const firstColW = cols[0].getBoundingClientRect().width;
+    table.querySelectorAll('.sticky-col-2').forEach(el => {
+      el.style.left = `${firstColW}px`;
+    });
+  }
+}

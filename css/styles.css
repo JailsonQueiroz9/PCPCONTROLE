@@ -52,8 +52,23 @@ body {
   animation: spinGear 1.3s linear infinite;
 }
 
-/* Tabela Matriz Desktop (Sticky Headers e Colunas Fixas) */
+/* Transição suave automática entre Cards e Matriz PC */
+@keyframes fadeSlideUp {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
 
+.view-transition-enter {
+  animation: fadeSlideUp 0.28s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+/* Tabela Matriz Desktop (Sticky Headers e Colunas Fixas) */
 .desktop-matrix-wrapper {
   max-height: calc(100vh - 245px);
   overflow: auto;
@@ -63,7 +78,17 @@ body {
 .desktop-matrix-table {
   border-collapse: separate;
   border-spacing: 0;
-  width: 100%;
+  table-layout: fixed;
+  width: max-content;
+  min-width: 100%;
+}
+
+.desktop-matrix-table th,
+.desktop-matrix-table td {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  box-sizing: border-box;
 }
 
 .desktop-matrix-table thead th {
@@ -72,7 +97,7 @@ body {
   z-index: 30;
   background-color: #0f172a;
   color: #ffffff;
-  white-space: nowrap;
+  user-select: none;
 }
 
 .desktop-matrix-table thead tr:nth-child(2) th {
@@ -88,7 +113,7 @@ body {
 
 .sticky-col-2 {
   position: sticky;
-  left: 72px;
+  left: 76px;
   z-index: 15;
 }
 
@@ -96,6 +121,23 @@ body {
 .desktop-matrix-table thead th.sticky-col-2 {
   z-index: 40;
   background-color: #0f172a;
+}
+
+/* Alça de Redimensionamento Manual das Colunas (Ajustar e Encolher) */
+.col-resizer {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 7px;
+  height: 100%;
+  cursor: col-resize;
+  z-index: 45;
+  transition: background-color 0.15s ease;
+}
+
+.col-resizer:hover,
+.col-resizer.resizing {
+  background-color: #3b82f6;
 }
 
 @media print {
@@ -126,42 +168,4 @@ body {
     margin: 0 !important;
     overflow: visible !important;
   }
-}
-
-@keyframes fadeSlideUp {
-  from {
-    opacity: 0;
-    transform: translateY(8px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-.view-transition-enter {
-  animation: fadeSlideUp 0.28s cubic-bezier(0.22, 1, 0.36, 1) forwards;
-}
-
-/* Transição suave automática entre Cards e Matriz PC */
-@keyframes fadeSlideUp {
-  from {
-    opacity: 0;
-    transform: translateY(8px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-.view-transition-enter {
-  animation: fadeSlideUp 0.28s cubic-bezier(0.22, 1, 0.36, 1) forwards;
-}
-
-/* Ajuste na altura da tabela */
-.desktop-matrix-wrapper {
-  max-height: calc(100vh - 245px);
-  overflow: auto;
-  position: relative;
 }

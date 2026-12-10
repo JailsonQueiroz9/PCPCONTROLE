@@ -2,6 +2,8 @@
  * Controlador Principal, Eventos de Interface e Comunicação com API
  */
 
+const desktopMediaQuery = window.matchMedia('(min-width: 1024px)');
+
 function initTheme() {
   const saved = localStorage.getItem(THEME_KEY);
   if (saved === 'light') {
@@ -10,8 +12,6 @@ function initTheme() {
     document.documentElement.classList.add('dark');
   }
 }
-
-const desktopMediaQuery = window.matchMedia('(min-width: 1024px)');
 
 function initLayoutMode() {
   layoutMode = desktopMediaQuery.matches ? 'table' : 'cards';
@@ -24,7 +24,6 @@ function applyResponsiveLayout(isDesktop) {
   layoutMode = nextMode;
   renderCurrentTab();
 
-  // Animação suave ao alternar entre Matriz PC e Cards
   const feed = document.getElementById('cardsFeedContainer');
   if (feed) {
     feed.classList.remove('view-transition-enter');
@@ -33,19 +32,9 @@ function applyResponsiveLayout(isDesktop) {
   }
 }
 
-// Dispara automaticamente sempre que a janela cruzar 1024px (PC <-> Tablet/Mobile)
 desktopMediaQuery.addEventListener('change', (e) => {
   applyResponsiveLayout(e.matches);
 });
-
-
-
-// Garante que a pílula acompanhe o tamanho se a janela for redimensionada
-window.addEventListener('resize', () => {
-  updateLayoutButtonsUI();
-});
-
-
 
 function toggleThemeMode() {
   const html = document.documentElement;
@@ -72,8 +61,8 @@ function closeActionsMenu() {
 }
 
 document.addEventListener('click', (e) => {
-  const container = document.getElementById('actionsDropdownContainer');
-  if (container && !container.contains(e.target)) {
+  const menu = document.getElementById('actionsMenu');
+  if (menu && !menu.contains(e.target) && !e.target.closest('button[onclick*="toggleActionsMenu"]')) {
     closeActionsMenu();
   }
 });
@@ -96,7 +85,9 @@ window.addEventListener('DOMContentLoaded', () => {
 
 async function fetchApiData(forceRefresh = false) {
   const refreshIcon = document.getElementById('refreshIconSvg');
+  const refreshIconMob = document.getElementById('refreshIconSvgMobile');
   if (refreshIcon) refreshIcon.classList.add('animate-spin-custom');
+  if (refreshIconMob) refreshIconMob.classList.add('animate-spin-custom');
   updateStatus('amber', 'Carregando Dados...');
 
   try {
@@ -116,6 +107,7 @@ async function fetchApiData(forceRefresh = false) {
     updateStatus(rawApiRecords.length > 0 ? 'emerald' : 'red', rawApiRecords.length > 0 ? 'On' : 'Offline');
   } finally {
     if (refreshIcon) refreshIcon.classList.remove('animate-spin-custom');
+    if (refreshIconMob) refreshIconMob.classList.remove('animate-spin-custom');
     rebuildAllData();
     renderCurrentTab();
   }
@@ -146,7 +138,7 @@ function switchActiveTab(tabName) {
   if (currentTab === tabName) return;
   currentTab = tabName;
 
-  const tabs = ['apoio', 'corte', 'serigrafia', 'retorno'];
+  const tabs = ['apoio', 'corte', 'serigrafia', 'retorno', 'planoCorte'];
   const inactiveMobile = "px-3.5 py-1.5 rounded-full font-semibold bg-slate-200 text-slate-700 dark:bg-slate-900 dark:text-slate-400 border border-slate-300 dark:border-slate-800 flex-shrink-0 cursor-pointer transition";
   const activeMobile = "px-3.5 py-1.5 rounded-full font-bold flex items-center space-x-1.5 bg-blue-600 text-white shadow-sm flex-shrink-0 cursor-pointer transition";
 
@@ -165,6 +157,7 @@ function switchActiveTab(tabName) {
   if (tabName === 'corte') logo.className = "w-9 h-9 rounded-xl bg-emerald-600 flex items-center justify-center font-black text-white text-xs tracking-wider shadow-md shadow-emerald-600/30 flex-shrink-0";
   else if (tabName === 'serigrafia') logo.className = "w-9 h-9 rounded-xl bg-purple-600 flex items-center justify-center font-black text-white text-xs tracking-wider shadow-md shadow-purple-600/30 flex-shrink-0";
   else if (tabName === 'retorno') logo.className = "w-9 h-9 rounded-xl bg-teal-600 flex items-center justify-center font-black text-white text-xs tracking-wider shadow-md shadow-teal-600/30 flex-shrink-0";
+  else if (tabName === 'planoCorte') logo.className = "w-9 h-9 rounded-xl bg-indigo-600 flex items-center justify-center font-black text-white text-xs tracking-wider shadow-md shadow-indigo-600/30 flex-shrink-0";
   else logo.className = "w-9 h-9 rounded-xl bg-blue-600 flex items-center justify-center font-black text-white text-xs tracking-wider shadow-md shadow-blue-600/30 flex-shrink-0";
 
   rebuildAllData();
@@ -199,4 +192,13 @@ if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {
     navigator.serviceWorker.register('./sw.js').catch(() => { });
   });
+}
+
+function onPlanoCorteFilterChange() {
+  const sc = document.getElementById('pcStatusCorteFilter');
+  const sf = document.getElementById('pcStatusFinalFilter');
+  pcFilterStatusCorte = sc ? sc.value : 'TODOS';
+  pcFilterStatusFinal = sf ? sf.value : 'TODOS';
+  rebuildAllData();
+  renderCurrentTab();
 }

@@ -5,7 +5,7 @@
   <meta charset="UTF-8">
   <meta name="viewport"
     content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-  <title>Controle</title>
+  <title>Controle - Plano de Corte ITB</title>
 
   <meta name="theme-color" content="#030712">
   <meta name="apple-mobile-web-app-capable" content="yes">
@@ -48,12 +48,12 @@
 <body
   class="h-full bg-slate-100 text-slate-800 dark:bg-slate-950 dark:text-slate-100 flex flex-col antialiased selection:bg-blue-600 selection:text-white transition-colors duration-200">
 
-  <!-- CABEÇALHO FIXO RESPONSIVO -->
+  <!-- CABEÇALHO COMPACTO E RESPONSIVO (1 LINHA NO PC, EMPILHADO NO MOBILE) -->
   <header
     class="bg-white/95 border-slate-200 dark:bg-slate-950/95 dark:border-slate-800/80 backdrop-blur-md px-3.5 lg:px-5 py-2.5 border-b sticky top-0 z-40 flex-none no-print">
     <div class="w-full flex flex-col lg:flex-row lg:items-center lg:justify-between gap-2.5">
-
-      <!-- Esquerda: Logo + Título + Abas (Desktop) -->
+      
+      <!-- Esquerda: Logo + Título + Abas de Navegação (no Desktop) -->
       <div class="flex items-center justify-between lg:justify-start lg:space-x-6">
         <div class="flex items-center space-x-2.5">
           <div id="badgeLogo"
@@ -62,21 +62,18 @@
           </div>
           <div>
             <div class="flex items-center space-x-2">
-              <h1
-                class="text-base lg:text-[17px] font-extrabold tracking-tight text-slate-900 dark:text-white leading-none">
-                Controle</h1>
+              <h1 class="text-base lg:text-[17px] font-extrabold tracking-tight text-slate-900 dark:text-white leading-none">Controle</h1>
               <span id="statusBadge"
                 class="inline-flex items-center space-x-1.5 px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-emerald-50 text-emerald-700 border border-emerald-200 dark:bg-emerald-950/80 dark:text-emerald-400 dark:border-emerald-800/80 transition-colors">
                 <span id="statusDot" class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
                 <span id="statusText">On</span>
               </span>
             </div>
-            <span class="text-[10px] font-medium text-slate-500 dark:text-slate-400 block mt-0.5">PLANO DE CORTE -
-              ITB</span>
+            <span class="text-[10px] font-medium text-slate-500 dark:text-slate-400 block mt-0.5">PLANO DE CORTE - ITB</span>
           </div>
         </div>
 
-        <!-- Botões Mobile -->
+        <!-- Botões Mobile (Atualizar e Ações) -->
         <div class="flex lg:hidden items-center space-x-1.5 relative">
           <button onclick="fetchApiData(true)" title="Atualizar"
             class="p-2 rounded-xl bg-slate-100 hover:bg-slate-200/80 active:bg-slate-300 dark:bg-slate-900 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200/90 dark:border-slate-800 transition cursor-pointer shadow-2xs">
@@ -86,7 +83,7 @@
               </path>
             </svg>
           </button>
-          <button onclick="toggleActionsMenu(event)" title="Mais Ações"
+          <button onclick="toggleActionsMenu(event, 'mobile')" title="Mais Ações"
             class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200/80 active:bg-slate-300 dark:bg-slate-900 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200/90 dark:border-slate-800 text-xs font-bold flex items-center space-x-1.5 transition cursor-pointer shadow-2xs">
             <svg class="w-4 h-4 text-slate-500 dark:text-slate-400" fill="currentColor" viewBox="0 0 24 24">
               <circle cx="12" cy="5" r="1.75"></circle>
@@ -97,9 +94,10 @@
           </button>
         </div>
 
+        <!-- Divisor vertical no Desktop -->
         <div class="hidden lg:block h-7 w-px bg-slate-200 dark:bg-slate-800"></div>
 
-        <!-- Abas Desktop -->
+        <!-- Abas de Navegação (Desktop inline) -->
         <nav class="hidden lg:flex items-center space-x-1.5 text-xs whitespace-nowrap">
           <button id="tabApoioDesk" onclick="switchActiveTab('apoio')"
             class="px-3.5 py-1.5 rounded-full font-bold flex items-center space-x-1.5 bg-blue-600 text-white shadow-xs cursor-pointer transition">
@@ -118,16 +116,20 @@
             class="px-3.5 py-1.5 rounded-full font-semibold bg-slate-100 hover:bg-slate-200/80 text-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800 dark:text-slate-400 border border-slate-200 dark:border-slate-800 cursor-pointer transition">
             <span>Retorno</span>
           </button>
+          <button id="tabPlanoCorteDesk" onclick="switchActiveTab('planoCorte')"
+            class="px-3.5 py-1.5 rounded-full font-semibold bg-slate-100 hover:bg-slate-200/80 text-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800 dark:text-slate-400 border border-slate-200 dark:border-slate-800 cursor-pointer transition">
+            <span>Plano de Corte</span>
+          </button>
         </nav>
       </div>
 
       <!-- Direita: Período + Botões Desktop -->
       <div class="flex items-center justify-between lg:justify-end gap-2">
+        <!-- Faixa de Período Clicável -->
         <div onclick="openDateModal()"
           class="flex-1 lg:flex-initial bg-slate-50 border-slate-300 dark:bg-slate-900/90 dark:border-slate-800 border rounded-xl px-3 py-1.5 flex items-center justify-between lg:space-x-3 text-xs active:scale-[0.99] hover:border-blue-500/60 transition cursor-pointer">
           <div class="flex items-center space-x-2 text-slate-600 dark:text-slate-300">
-            <svg class="w-4 h-4 text-blue-500 dark:text-blue-400 flex-shrink-0" fill="none" stroke="currentColor"
-              viewBox="0 0 24 24">
+            <svg class="w-4 h-4 text-blue-500 dark:text-blue-400 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <rect x="3" y="4" width="18" height="18" rx="2" stroke-width="2"></rect>
               <line x1="16" y1="2" x2="16" y2="6" stroke-width="2"></line>
               <line x1="8" y1="2" x2="8" y2="6" stroke-width="2"></line>
@@ -136,12 +138,12 @@
             <span class="text-slate-500 dark:text-slate-400" id="periodPrefix">Período:</span>
             <span id="periodLabel" class="font-extrabold text-slate-900 dark:text-white">Carregando...</span>
           </div>
-          <span
-            class="text-blue-600 dark:text-blue-400 font-bold text-[11px] px-2 py-0.5 bg-blue-50 dark:bg-blue-950/60 rounded-md">
+          <span class="text-blue-600 dark:text-blue-400 font-bold text-[11px] px-2 py-0.5 bg-blue-50 dark:bg-blue-950/60 rounded-md">
             Alterar
           </span>
         </div>
 
+        <!-- Botões Desktop (Atualizar e Ações) -->
         <div class="hidden lg:flex items-center space-x-2 relative" id="actionsDropdownContainer">
           <button onclick="fetchApiData(true)" title="Atualizar Dados"
             class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200/80 active:bg-slate-300 dark:bg-slate-900 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200/90 dark:border-slate-800 transition cursor-pointer shadow-2xs flex items-center space-x-1.5 text-xs font-semibold">
@@ -165,9 +167,8 @@
         </div>
       </div>
 
-      <!-- Abas Mobile -->
-      <div
-        class="flex lg:hidden items-center space-x-1.5 overflow-x-auto no-scrollbar pb-0.5 text-xs whitespace-nowrap">
+      <!-- Abas Mobile (Scroll Horizontal apenas em telas < 1024px) -->
+      <div class="flex lg:hidden items-center space-x-1.5 overflow-x-auto no-scrollbar pb-0.5 text-xs whitespace-nowrap">
         <button id="tabApoio" onclick="switchActiveTab('apoio')"
           class="px-3.5 py-1.5 rounded-full font-bold flex items-center space-x-1.5 bg-blue-600 text-white shadow-sm flex-shrink-0 cursor-pointer transition">
           <span class="w-1.5 h-1.5 rounded-full bg-white"></span>
@@ -185,76 +186,74 @@
           class="px-3.5 py-1.5 rounded-full font-semibold bg-slate-200 text-slate-700 dark:bg-slate-900 dark:text-slate-400 border border-slate-300 dark:border-slate-800 flex-shrink-0 cursor-pointer transition">
           <span>Retorno</span>
         </button>
+        <button id="tabPlanoCorte" onclick="switchActiveTab('planoCorte')"
+          class="px-3.5 py-1.5 rounded-full font-semibold bg-slate-200 text-slate-700 dark:bg-slate-900 dark:text-slate-400 border border-slate-300 dark:border-slate-800 flex-shrink-0 cursor-pointer transition">
+          <span>Plano de Corte</span>
+        </button>
       </div>
     </div>
 
-    <!-- Menu Suspenso (Ações) -->
     <!-- Menu Suspenso Compartilhado (Tema, Imprimir, Excel) -->
-  <div id="actionsMenu"
-    class="hidden fixed right-3.5 lg:right-5 top-14 w-48 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-xl py-1.5 z-50 text-xs origin-top-right transition-all">
-    <button onclick="toggleThemeMode(); closeActionsMenu();"
-      class="w-full px-3.5 py-2.5 text-left flex items-center space-x-2.5 hover:bg-slate-100 dark:hover:bg-slate-800/80 text-slate-700 dark:text-slate-200 font-semibold transition cursor-pointer">
-      <svg class="w-4 h-4 hidden dark:block text-amber-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-          d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z">
-        </path>
-      </svg>
-      <svg class="w-4 h-4 block dark:hidden text-indigo-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-          d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.03 9.03 0 008.354-5.646z"></path>
-      </svg>
-      <span class="dark:hidden">Modo Escuro</span>
-      <span class="hidden dark:inline">Modo Claro</span>
-    </button>
+    <div id="actionsMenu"
+      class="hidden fixed right-3.5 lg:right-5 top-14 w-48 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-xl py-1.5 z-50 text-xs origin-top-right transition-all">
+      <button onclick="toggleThemeMode(); closeActionsMenu();"
+        class="w-full px-3.5 py-2.5 text-left flex items-center space-x-2.5 hover:bg-slate-100 dark:hover:bg-slate-800/80 text-slate-700 dark:text-slate-200 font-semibold transition cursor-pointer">
+        <svg class="w-4 h-4 hidden dark:block text-amber-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+            d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z">
+          </path>
+        </svg>
+        <svg class="w-4 h-4 block dark:hidden text-indigo-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+            d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.03 9.03 0 008.354-5.646z"></path>
+        </svg>
+        <span class="dark:hidden">Modo Escuro</span>
+        <span class="hidden dark:inline">Modo Claro</span>
+      </button>
 
-    <div class="my-1 border-t border-slate-100 dark:border-slate-800"></div>
+      <div class="my-1 border-t border-slate-100 dark:border-slate-800"></div>
 
-    <button onclick="handlePrintDocument(); closeActionsMenu();"
-      class="w-full px-3.5 py-2.5 text-left flex items-center space-x-2.5 hover:bg-slate-100 dark:hover:bg-slate-800/80 text-indigo-600 dark:text-blue-400 font-bold transition cursor-pointer">
-      <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-          d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z">
-        </path>
-      </svg>
-      <span>Imprimir Mapa</span>
-    </button>
+      <button onclick="handlePrintDocument(); closeActionsMenu();"
+        class="w-full px-3.5 py-2.5 text-left flex items-center space-x-2.5 hover:bg-slate-100 dark:hover:bg-slate-800/80 text-indigo-600 dark:text-blue-400 font-bold transition cursor-pointer">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+            d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z">
+          </path>
+        </svg>
+        <span>Imprimir Mapa</span>
+      </button>
 
-    <button onclick="exportToExcelStyled(); closeActionsMenu();"
-      class="w-full px-3.5 py-2.5 text-left flex items-center space-x-2.5 hover:bg-slate-100 dark:hover:bg-slate-800/80 text-emerald-600 dark:text-emerald-400 font-bold transition cursor-pointer">
-      <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-          d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path>
-      </svg>
-      <span>Exportar Excel</span>
-    </button>
-  </div>
+      <button onclick="exportToExcelStyled(); closeActionsMenu();"
+        class="w-full px-3.5 py-2.5 text-left flex items-center space-x-2.5 hover:bg-slate-100 dark:hover:bg-slate-800/80 text-emerald-600 dark:text-emerald-400 font-bold transition cursor-pointer">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+            d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path>
+        </svg>
+        <span>Exportar Excel</span>
+      </button>
+    </div>
   </header>
 
-  <!-- ÁREA DE CONTEÚDO PRINCIPAL -->
-  <main class="flex-1 overflow-y-auto px-3.5 lg:px-6 py-3 lg:py-5" id="mainContainer">
+  <!-- ÁREA DE CONTEÚDO PRINCIPAL (100% DA LARGURA DA TELA) -->
+  <main class="flex-1 overflow-y-auto px-3.5 lg:px-5 py-3 lg:py-4" id="mainContainer">
     <div class="w-full space-y-3.5">
 
-      <!-- CARDS DE METAS (KPIs) - Grid 4 colunas no Desktop -->
-      <div id="kpiContainer" class="grid grid-cols-1 lg:grid-cols-12 gap-3 no-print">
-        <!-- 1. HERO CARD AZUL (4 colunas no PC) -->
-        <div
-          class="lg:col-span-4 bg-gradient-to-br from-blue-600 via-blue-700 to-indigo-800 rounded-2xl p-4 text-white shadow-lg shadow-blue-900/20 relative overflow-hidden flex flex-col justify-between">
-          <div class="flex items-start justify-between">
-            <div>
-              <div class="flex items-center space-x-2">
-                <span class="text-[10.5px] font-extrabold uppercase tracking-wider text-blue-100">Volume Total
-                  Programado</span>
-                <span
-                  class="px-2 py-0.5 rounded-full bg-white/15 text-white text-[9.5px] font-bold backdrop-blur-xs">Acumulado</span>
-              </div>
-              <div class="flex items-baseline space-x-1.5 mt-2">
-                <span id="kpiTotalGeral" class="text-3xl sm:text-4xl font-black tracking-tight font-excel">0</span>
-                <span class="text-xs font-bold text-blue-200 uppercase">Pares</span>
+      <!-- CARDS DE METAS (KPIs) - Alinhamento perfeito de altura e largura -->
+      <!-- CARDS DE METAS (KPIs) - 6 CARDS EM 1 ÚNICA LINHA NA VISÃO CORTE / 4 NAS DEMAIS -->
+      <div id="kpiContainer" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-2.5 no-print">
+        
+        <!-- 1. VOLUME TOTAL PROGRAMADO -->
+        <div id="kpiCardHero" class="sm:col-span-2 lg:col-span-4 bg-gradient-to-br from-blue-600 via-blue-700 to-indigo-800 rounded-2xl p-3 text-white shadow-md shadow-blue-900/15 relative overflow-hidden flex flex-col justify-between min-w-0">
+          <div class="flex items-start justify-between gap-1.5">
+            <div class="min-w-0">
+              <span class="text-[9.5px] font-extrabold uppercase tracking-wider text-blue-100 block truncate">Volume Total Programado</span>
+              <div class="flex items-baseline space-x-1 mt-1">
+                <span id="kpiTotalGeral" class="text-xl xl:text-2xl font-black tracking-tight font-excel truncate">0</span>
+                <span class="text-[10px] font-bold text-blue-200 uppercase">prs</span>
               </div>
             </div>
-            <div
-              class="w-10 h-10 rounded-xl bg-white/15 backdrop-blur-xs flex items-center justify-center flex-shrink-0">
-              <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <div class="w-7 h-7 rounded-lg bg-white/15 backdrop-blur-xs flex items-center justify-center flex-shrink-0">
+              <svg class="w-3.5 h-3.5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                   d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z">
                 </path>
@@ -262,185 +261,306 @@
             </div>
           </div>
 
-          <div class="mt-3.5 pt-3 border-t border-white/15 flex items-center justify-between text-xs">
-            <div class="flex items-center space-x-1.5 text-blue-100">
-              <svg class="w-4 h-4 text-amber-300 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <rect x="3" y="4" width="18" height="18" rx="2" stroke-width="2"></rect>
-                <line x1="16" y1="2" x2="16" y2="6" stroke-width="2"></line>
-                <line x1="8" y1="2" x2="8" y2="6" stroke-width="2"></line>
-                <line x1="3" y1="10" x2="21" y2="10" stroke-width="2"></line>
-              </svg>
-              <span>Dentro do Prazo: <strong id="kpiDentroPrazo" class="text-white font-excel">0</strong></span>
-            </div>
+          <div class="mt-2 pt-2 border-t border-white/15 flex items-center justify-between gap-1 text-[10px]">
+            <span class="text-blue-100 truncate">Prazo: <strong id="kpiDentroPrazo" class="text-white font-excel">0</strong></span>
             <span id="kpiPrazoPercentBadge"
-              class="px-2.5 py-0.5 rounded-full bg-emerald-500 text-white text-[10px] font-extrabold shadow-xs">
-              ✓ 100% no prazo
+              class="px-1.5 py-0.5 rounded-full bg-emerald-500 text-white text-[9px] font-extrabold shadow-xs whitespace-nowrap flex-shrink-0">
+              ✓ 100%
             </span>
           </div>
         </div>
 
-        <!-- 2. GRID 2 COLUNAS NO MOBILE / 5 COLUNAS NO PC -->
-        <div class="lg:col-span-5 grid grid-cols-2 gap-2.5 lg:gap-3">
-          <!-- Volume em Atraso -->
-          <div
-            class="bg-white border-slate-200 dark:bg-slate-900 dark:border-slate-800/90 border rounded-2xl p-3.5 flex flex-col justify-between shadow-xs">
-            <div>
-              <div class="flex items-center justify-between">
-                <span
-                  class="text-[10px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400">Volume
-                  em Atraso</span>
-                <div id="kpiAtrasoIconBox"
-                  class="w-7 h-7 rounded-lg bg-emerald-50 text-emerald-600 dark:bg-emerald-950/60 dark:text-emerald-400 flex items-center justify-center flex-shrink-0">
-                  <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                      d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z">
-                    </path>
-                  </svg>
-                </div>
-              </div>
-              <span id="kpiVolumeAtraso"
-                class="text-2xl font-black text-slate-900 dark:text-white font-excel mt-1.5 block">0</span>
-              <span class="text-[10px] text-slate-500 dark:text-slate-400 flex items-center gap-1 mt-1">
-                <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <circle cx="12" cy="12" r="10" stroke-width="2"></circle>
-                  <polyline points="12 6 12 12 16 14" stroke-width="2"></polyline>
+        <!-- 2. VOLUME EM ATRASO -->
+        <div id="kpiCardAtraso" class="lg:col-span-3 bg-white border-slate-200 dark:bg-slate-900 dark:border-slate-800/90 border rounded-2xl p-3 flex flex-col justify-between shadow-xs min-w-0">
+          <div>
+            <div class="flex items-center justify-between gap-1">
+              <span class="text-[9.5px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400 truncate">Volume em Atraso</span>
+              <div id="kpiAtrasoIconBox"
+                class="w-6 h-6 rounded-lg bg-emerald-50 text-emerald-600 dark:bg-emerald-950/60 dark:text-emerald-400 flex items-center justify-center flex-shrink-0">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                    d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z">
+                  </path>
                 </svg>
-                <span>Datas anteriores a hoje</span>
-              </span>
-            </div>
-            <div class="mt-3">
-              <span id="kpiAtrasoStatusPill"
-                class="inline-block px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200 dark:bg-emerald-950/60 dark:text-emerald-400 dark:border-emerald-800/60 text-[10px] font-bold">
-                Sem atrasos críticos
-              </span>
-            </div>
-          </div>
-
-          <!-- Média Diária -->
-          <div
-            class="bg-white border-slate-200 dark:bg-slate-900 dark:border-slate-800/90 border rounded-2xl p-3.5 flex flex-col justify-between shadow-xs">
-            <div>
-              <div class="flex items-center justify-between">
-                <span
-                  class="text-[10px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400">Média
-                  Diária</span>
-                <div
-                  class="w-7 h-7 rounded-lg bg-blue-50 text-blue-600 dark:bg-blue-950/60 dark:text-blue-400 flex items-center justify-center flex-shrink-0">
-                  <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                      d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4">
-                    </path>
-                  </svg>
-                </div>
               </div>
-              <span id="kpiMediaProgramada"
-                class="text-2xl font-black text-emerald-600 dark:text-emerald-400 font-excel mt-1.5 block">0</span>
-              <span class="text-[10px] text-slate-500 dark:text-slate-400 mt-1 block">
-                <strong class="text-slate-700 dark:text-slate-300">Pares</strong>/ dia útil futuro
-              </span>
             </div>
-            <div
-              class="mt-3 pt-2 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between text-[10px]">
-              <span class="text-slate-500 dark:text-slate-400 font-medium">Saldo Útil:</span>
-              <span id="kpiDiasProgramados"
-                class="px-2 py-0.5 rounded-md bg-blue-50 text-blue-700 dark:bg-blue-950/70 dark:text-blue-300 font-extrabold font-excel">0
-                dias</span>
-            </div>
+            <span id="kpiVolumeAtraso" class="text-xl xl:text-2xl font-black text-slate-900 dark:text-white font-excel mt-1 block truncate">0</span>
+            <span class="text-[9.5px] text-slate-500 dark:text-slate-400 block mt-0.5 truncate">Anteriores a hoje</span>
+          </div>
+          <div class="mt-2 pt-2 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between">
+            <span id="kpiAtrasoStatusPill"
+              class="inline-block px-1.5 py-0.5 rounded-md bg-emerald-50 text-emerald-700 border border-emerald-200 dark:bg-emerald-950/60 dark:text-emerald-400 dark:border-emerald-800/60 text-[9px] font-bold truncate">
+              Sem atrasos
+            </span>
           </div>
         </div>
 
-        <!-- 3. MÉDIA VERIFICADA C/ ATRASO (3 colunas no PC) -->
-        <div
-          class="lg:col-span-3 bg-white border-slate-200 dark:bg-slate-900 dark:border-slate-800/90 border rounded-2xl p-3.5 flex flex-col justify-between shadow-xs">
+        <!-- 3. MÉDIA DIÁRIA -->
+        <div id="kpiCardMedia" class="lg:col-span-2 bg-white border-slate-200 dark:bg-slate-900 dark:border-slate-800/90 border rounded-2xl p-3 flex flex-col justify-between shadow-xs min-w-0">
           <div>
-            <div class="flex items-center justify-between">
-              <span class="text-[10px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400">Média
-                Verificada c/ Atraso</span>
-              <div
-                class="w-7 h-7 rounded-lg bg-purple-50 text-purple-600 dark:bg-purple-950/60 dark:text-purple-400 flex items-center justify-center flex-shrink-0">
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <div class="flex items-center justify-between gap-1">
+              <span class="text-[9.5px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400 truncate">Média Diária</span>
+              <div class="w-6 h-6 rounded-lg bg-blue-50 text-blue-600 dark:bg-blue-950/60 dark:text-blue-400 flex items-center justify-center flex-shrink-0">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                    d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4">
+                  </path>
+                </svg>
+              </div>
+            </div>
+            <span id="kpiMediaProgramada" class="text-xl xl:text-2xl font-black text-emerald-600 dark:text-emerald-400 font-excel mt-1 block truncate">0</span>
+            <span class="text-[9.5px] text-slate-500 dark:text-slate-400 mt-0.5 block truncate">Pares / dia útil</span>
+          </div>
+          <div class="mt-2 pt-2 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between text-[9.5px] gap-1">
+            <span class="text-slate-500 dark:text-slate-400 font-medium truncate">Úteis:</span>
+            <span id="kpiDiasProgramados"
+              class="px-1.5 py-0.5 rounded-md bg-blue-50 text-blue-700 dark:bg-blue-950/70 dark:text-blue-300 font-extrabold font-excel whitespace-nowrap">0 dias</span>
+          </div>
+        </div>
+
+        <!-- 4. MÉDIA VERIFICADA C/ ATRASO -->
+        <div id="kpiCardVerificada" class="lg:col-span-3 bg-white border-slate-200 dark:bg-slate-900 dark:border-slate-800/90 border rounded-2xl p-3 flex flex-col justify-between shadow-xs min-w-0">
+          <div>
+            <div class="flex items-center justify-between gap-1">
+              <span class="text-[9.5px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400 truncate">Média c/ Atraso</span>
+              <div class="w-6 h-6 rounded-lg bg-purple-50 text-purple-600 dark:bg-purple-950/60 dark:text-purple-400 flex items-center justify-center flex-shrink-0">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                     d="M7 12l3-3 3 3 4-4M8 21l4-4 4 4M3 4h18M4 4h16v12a1 1 0 01-1 1H5a1 1 0 01-1-1V4z"></path>
                 </svg>
               </div>
             </div>
-            <div class="flex items-baseline space-x-1.5 mt-1">
-              <span id="kpiMediaComAtraso"
-                class="text-2xl font-black text-purple-600 dark:text-purple-400 font-excel">0</span>
+            <div class="flex items-baseline space-x-1 mt-1">
+              <span id="kpiMediaComAtraso" class="text-xl xl:text-2xl font-black text-purple-600 dark:text-purple-400 font-excel truncate">0</span>
+              <span class="text-[9.5px] font-medium text-slate-500 dark:text-slate-400">prs/d</span>
+            </div>
+            <span class="text-[9.5px] text-slate-500 dark:text-slate-400 mt-0.5 block truncate">Projeção diluída</span>
+          </div>
+          <div class="mt-2 pt-2 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between text-[9.5px] gap-1">
+            <span class="text-slate-500 dark:text-slate-400 font-medium truncate">Fórmula:</span>
+            <span class="px-1.5 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 font-bold whitespace-nowrap">Total ÷ Dias</span>
+          </div>
+        </div>
+
+        <!-- 5. MÉDIA CORTE AUT. (EXCLUSIVO VISÃO CORTE) -->
+        <div id="kpiCardCorteAuto" class="hidden bg-white border-slate-200 dark:bg-slate-900 dark:border-slate-800/90 border rounded-2xl p-3 flex-col justify-between shadow-xs relative overflow-hidden min-w-0">
+          <div class="absolute top-0 left-0 bottom-0 w-1 bg-emerald-500"></div>
+          <div>
+            <div class="flex items-center justify-between gap-1">
+              <span class="text-[9.5px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400 truncate">Média Corte Aut.</span>
+              <div class="w-6 h-6 rounded-lg bg-emerald-50 text-emerald-600 dark:bg-emerald-950/60 dark:text-emerald-400 flex items-center justify-center flex-shrink-0">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path>
+                </svg>
+              </div>
+            </div>
+            <div class="flex items-baseline space-x-1 mt-1">
+              <span id="kpiMediaCorteAuto" class="text-xl xl:text-2xl font-black text-emerald-600 dark:text-emerald-400 font-excel truncate">0</span>
+              <span class="text-[9.5px] font-medium text-slate-500 dark:text-slate-400">prs/d</span>
+            </div>
+            <span class="text-[9.5px] text-slate-500 dark:text-slate-400 mt-0.5 block truncate">
+              Tot: <strong id="kpiTotalCorteAuto" class="text-slate-700 dark:text-slate-300 font-excel">0</strong>
+            </span>
+          </div>
+          <div class="mt-2 pt-2 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between text-[9px]">
+            <span id="kpiFormulaCorteAuto" class="w-full text-center px-1.5 py-0.5 rounded-md bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 font-bold font-excel truncate">
+              0 ÷ 0 dias
+            </span>
+          </div>
+        </div>
+
+        <!-- 6. MÉDIA CORTE PONTE (EXCLUSIVO VISÃO CORTE) -->
+        <div id="kpiCardCortePonte" class="hidden bg-white border-slate-200 dark:bg-slate-900 dark:border-slate-800/90 border rounded-2xl p-3 flex-col justify-between shadow-xs relative overflow-hidden min-w-0">
+          <div class="absolute top-0 left-0 bottom-0 w-1 bg-amber-500"></div>
+          <div>
+            <div class="flex items-center justify-between gap-1">
+              <span class="text-[9.5px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400 truncate">Média Corte Ponte</span>
+              <div class="w-6 h-6 rounded-lg bg-amber-50 text-amber-600 dark:bg-amber-950/60 dark:text-amber-400 flex items-center justify-center flex-shrink-0">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14.121 14.121L19 19m-7-7l7-7m-7 7l-2.879 2.879M12 12L9.121 9.121m0 5.758a3 3 0 10-4.243 4.243 3 3 0 004.243-4.243zm0-5.758a3 3 0 10-4.243-4.243 3 3 0 004.243 4.243z"></path>
+                </svg>
+              </div>
+            </div>
+            <div class="flex items-baseline space-x-1 mt-1">
+              <span id="kpiMediaCortePonte" class="text-xl xl:text-2xl font-black text-amber-600 dark:text-amber-400 font-excel truncate">0</span>
+              <span class="text-[9.5px] font-medium text-slate-500 dark:text-slate-400">prs/d</span>
+            </div>
+            <span class="text-[9.5px] text-slate-500 dark:text-slate-400 mt-0.5 block truncate">
+              Tot: <strong id="kpiTotalCortePonte" class="text-slate-700 dark:text-slate-300 font-excel">0</strong>
+            </span>
+          </div>
+          <div class="mt-2 pt-2 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between text-[9px]">
+            <span id="kpiFormulaCortePonte" class="w-full text-center px-1.5 py-0.5 rounded-md bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 font-bold font-excel truncate">
+              0 ÷ 0 dias
+            </span>
+          </div>
+        </div>
+
+      </div>
+
+
+      <!-- CARDS EXTRAS EXCLUSIVOS DA VISÃO CORTE (Média Corte Aut. e Média Corte Ponte) -->
+      <div id="kpiCorteExtraContainer" class="hidden grid-cols-1 sm:grid-cols-2 gap-3 no-print">
+        <!-- Média Corte Aut. -->
+        <div class="bg-white border-slate-200 dark:bg-slate-900 dark:border-slate-800/90 border rounded-2xl p-3.5 flex flex-col justify-between shadow-xs relative overflow-hidden">
+          <div class="absolute top-0 left-0 bottom-0 w-1 bg-emerald-500"></div>
+          <div>
+            <div class="flex items-center justify-between">
+              <span class="text-[10.5px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400">Média Corte Aut.</span>
+              <div class="w-7 h-7 rounded-lg bg-emerald-50 text-emerald-600 dark:bg-emerald-950/60 dark:text-emerald-400 flex items-center justify-center flex-shrink-0">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path>
+                </svg>
+              </div>
+            </div>
+            <div class="flex items-baseline space-x-2 mt-1">
+              <span id="kpiMediaCorteAuto" class="text-2xl font-black text-emerald-600 dark:text-emerald-400 font-excel">0</span>
               <span class="text-[10.5px] font-medium text-slate-500 dark:text-slate-400">pares/dia</span>
             </div>
             <span class="text-[10px] text-slate-500 dark:text-slate-400 mt-0.5 block">
-              Projeção diluída no saldo útil
+              Total Auto: <strong id="kpiTotalCorteAuto" class="text-slate-700 dark:text-slate-300 font-excel">0</strong> prs
             </span>
           </div>
-          <div
-            class="mt-2.5 pt-2 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between text-[10px]">
+          <div class="mt-2.5 pt-2 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between text-[10px]">
             <span class="text-slate-500 dark:text-slate-400 font-medium">Fórmula:</span>
-            <span
-              class="px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 font-bold">
-              Total ÷ Dias Úteis
+            <span id="kpiFormulaCorteAuto" class="px-2 py-0.5 rounded-md bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 font-bold font-excel">
+              Total Auto ÷ 0 dias úteis
+            </span>
+          </div>
+        </div>
+
+        <!-- Média Corte Ponte (Manual) -->
+        <div class="bg-white border-slate-200 dark:bg-slate-900 dark:border-slate-800/90 border rounded-2xl p-3.5 flex flex-col justify-between shadow-xs relative overflow-hidden">
+          <div class="absolute top-0 left-0 bottom-0 w-1 bg-amber-500"></div>
+          <div>
+            <div class="flex items-center justify-between">
+              <span class="text-[10.5px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400">Média Corte Ponte</span>
+              <div class="w-7 h-7 rounded-lg bg-amber-50 text-amber-600 dark:bg-amber-950/60 dark:text-amber-400 flex items-center justify-center flex-shrink-0">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14.121 14.121L19 19m-7-7l7-7m-7 7l-2.879 2.879M12 12L9.121 9.121m0 5.758a3 3 0 10-4.243 4.243 3 3 0 004.243-4.243zm0-5.758a3 3 0 10-4.243-4.243 3 3 0 004.243 4.243z"></path>
+                </svg>
+              </div>
+            </div>
+            <div class="flex items-baseline space-x-2 mt-1">
+              <span id="kpiMediaCortePonte" class="text-2xl font-black text-amber-600 dark:text-amber-400 font-excel">0</span>
+              <span class="text-[10.5px] font-medium text-slate-500 dark:text-slate-400">pares/dia</span>
+            </div>
+            <span class="text-[10px] text-slate-500 dark:text-slate-400 mt-0.5 block">
+              Total Ponte: <strong id="kpiTotalCortePonte" class="text-slate-700 dark:text-slate-300 font-excel">0</strong> prs
+            </span>
+          </div>
+          <div class="mt-2.5 pt-2 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between text-[10px]">
+            <span class="text-slate-500 dark:text-slate-400 font-medium">Fórmula:</span>
+            <span id="kpiFormulaCortePonte" class="px-2 py-0.5 rounded-md bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 font-bold font-excel">
+              Total Ponte ÷ 0 dias úteis
             </span>
           </div>
         </div>
       </div>
 
-        <!-- BARRA DE BUSCA + SUB-FILTROS + ORDENAÇÃO -->
-        <div id="searchBarArea" class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-2.5 no-print">
-          <div class="flex items-center space-x-2 flex-1 max-w-2xl">
-            <div class="relative flex-1">
-              <span class="absolute inset-y-0 left-0 flex items-center pl-3 text-slate-400 pointer-events-none">
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                    d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path>
-                </svg>
-              </span>
-              <input type="text" id="searchInput" oninput="onSearchInput(this.value)"
-                placeholder="Buscar modelo, apoio, serigrafia, costura ou família..."
-                class="w-full pl-9 pr-3 py-2.5 rounded-xl bg-white border-slate-300 text-slate-900 dark:bg-slate-900/90 dark:border-slate-800 border text-xs dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 transition">
-            </div>
-            <button onclick="toggleSortOrder()" title="Inverter ordenação"
-              class="p-2.5 rounded-xl bg-white border-slate-300 dark:bg-slate-900 dark:border-slate-800 border text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800 active:scale-95 transition cursor-pointer">
-              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+      <!-- BARRA DE BUSCA + SUB-FILTROS + ORDENAÇÃO -->
+      <!-- BARRA DE BUSCA + CAIXA SELETORA APOIO/MODELO + ORDENAÇÃO -->
+      <div id="searchBarArea" class="flex flex-col lg:flex-row lg:items-center justify-between gap-2.5 no-print">
+        <div class="flex items-center flex-wrap sm:flex-nowrap gap-2 w-full lg:w-auto">
+          <!-- Campo de busca -->
+          <div class="relative flex-1 sm:w-80">
+            <input type="text" id="searchInput" oninput="handleSearch(this.value)"
+              placeholder="Buscar modelo, apoio, serigrafia, costura..."
+              class="w-full pl-9 pr-3 py-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl text-xs text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:border-blue-500 transition shadow-2xs">
+            <svg class="w-4 h-4 text-slate-400 absolute left-3 top-2.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path>
+            </svg>
+          </div>
+
+          <!-- CAIXA SELETORA MULTI-SELEÇÃO (APOIO / MODELO) -->
+          <div class="relative" id="apoioModeloSelectorWrapper">
+            <button type="button" onclick="toggleApoioModeloDropdown(event)" id="btnApoioModeloSelector"
+              class="inline-flex items-center space-x-2 px-3 py-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-blue-500 rounded-xl text-xs font-bold text-slate-700 dark:text-slate-200 shadow-2xs cursor-pointer transition whitespace-nowrap">
+              <svg class="w-3.5 h-3.5 text-blue-600 dark:text-blue-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                  d="M3 4h13M3 8h9m-9 4h6m4 0l4-4m0 0l4 4m-4-4v12"></path>
+                  d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2.586a1 1 0 01-.293.707l-6.414 6.414a1 1 0 00-.293.707V17l-4 4v-6.586a1 1 0 00-.293-.707L3.293 7.293A1 1 0 013 6.586V4z"></path>
+              </svg>
+              <span id="apoioModeloSelectorLabel">Selecionar Apoio / Modelo</span>
+              <span id="apoioModeloSelectorBadge" class="hidden px-1.5 py-0.2 rounded-full bg-blue-600 text-white text-[10px] font-black">0</span>
+              <svg class="w-3.5 h-3.5 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path>
               </svg>
             </button>
+
+            <!-- Dropdown Popover -->
+            <div id="apoioModeloDropdown" onclick="event.stopPropagation()"
+              class="hidden absolute left-0 mt-1.5 w-80 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-2xl shadow-xl z-50 p-3 space-y-2.5">
+              <div class="flex items-center justify-between">
+                <span class="text-[11px] font-black uppercase tracking-wider text-slate-700 dark:text-slate-200">Filtrar Apoio / Modelo</span>
+                <button type="button" onclick="clearApoioModeloFilter()" class="text-[11px] font-bold text-rose-600 hover:underline cursor-pointer">
+                  Limpar tudo
+                </button>
+              </div>
+
+              <!-- Busca interna da caixa seletora -->
+              <div class="relative">
+                <input type="text" id="dropdownSearchInput" oninput="renderApoioModeloDropdownList()"
+                  placeholder="Pesquisar linha de apoio ou modelo..."
+                  class="w-full pl-8 pr-2.5 py-1.5 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-lg text-xs text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:border-blue-500">
+                <svg class="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path>
+                </svg>
+              </div>
+
+              <!-- Ações rápidas -->
+              <div class="flex items-center justify-between text-[10.5px] border-b border-slate-100 dark:border-slate-800 pb-1.5">
+                <button type="button" onclick="selectAllVisibleApoioModelo()" class="font-bold text-blue-600 dark:text-blue-400 hover:underline cursor-pointer">
+                  ✓ Marcar visíveis
+                </button>
+                <span id="dropdownVisibleCount" class="text-slate-400 font-medium">0 opções</span>
+              </div>
+
+              <!-- Lista de opções com checkbox -->
+              <div id="apoioModeloOptionsList" class="max-h-60 overflow-y-auto space-y-1 pr-1"></div>
+            </div>
           </div>
 
-          <div class="flex items-center justify-between lg:justify-end gap-3">
-            <div id="subFilterRetorno"
-              class="hidden flex items-center space-x-1.5 overflow-x-auto no-scrollbar text-xs">
-              <button onclick="setRetornoFilter('todos')" id="subBtnRetornoTodos"
-                class="px-3 py-1.5 rounded-lg font-bold bg-teal-600 text-white cursor-pointer transition">Todos</button>
-              <button onclick="setRetornoFilter('ENF')" id="subBtnRetornoEnf"
-                class="px-3 py-1.5 rounded-lg font-semibold bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-400 border border-slate-300 dark:border-slate-800 cursor-pointer transition">ENF</button>
-              <button onclick="setRetornoFilter('SERIG')" id="subBtnRetornoSerig"
-                class="px-3 py-1.5 rounded-lg font-semibold bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-400 border border-slate-300 dark:border-slate-800 cursor-pointer transition">SERIG</button>
-            </div>
-
-            <div class="flex items-center space-x-3 text-xs">
-              <span id="sectionFeedTitle"
-                class="text-[10.5px] font-extrabold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
-                Sequenciamento na Programação
-              </span>
-              <button onclick="toggleSortOrder()" id="sortOrderLabel"
-                class="text-blue-600 dark:text-blue-400 font-bold text-[11px] cursor-pointer hover:underline">
-                Ordem: Crescente ↑
-              </button>
-            </div>
-          </div>
+          <!-- Botão Ordenação -->
+          <button onclick="toggleSortOrder()" title="Alternar Ordem"
+            class="p-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-blue-500 rounded-xl text-slate-600 dark:text-slate-300 shadow-2xs cursor-pointer transition">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                d="M3 4h13M3 8h9m-9 4h6m4 0l4-4m0 0l4 4m-4-4v12"></path>
+            </svg>
+          </button>
         </div>
 
-        <!-- FEED DINÂMICO (CARDS NO MOBILE OU TABELA MATRIZ NO PC) -->
-        <div id="cardsFeedContainer" class="pb-16"></div>
+        <div class="flex items-center justify-between lg:justify-end gap-3">
+          <div id="subFilterRetorno" class="hidden flex items-center space-x-1.5 overflow-x-auto no-scrollbar text-xs">
+            <button onclick="setRetornoFilter('todos')" id="subBtnRetornoTodos"
+              class="px-3 py-1.5 rounded-lg font-bold bg-teal-600 text-white cursor-pointer transition">Todos</button>
+            <button onclick="setRetornoFilter('ENF')" id="subBtnRetornoEnf"
+              class="px-3 py-1.5 rounded-lg font-semibold bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-400 border border-slate-300 dark:border-slate-800 cursor-pointer transition">ENF</button>
+            <button onclick="setRetornoFilter('SERIG')" id="subBtnRetornoSerig"
+              class="px-3 py-1.5 rounded-lg font-semibold bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-400 border border-slate-300 dark:border-slate-800 cursor-pointer transition">SERIG</button>
+          </div>
+
+          <div class="flex items-center space-x-3 text-xs">
+            <span id="sectionFeedTitle" class="text-[10.5px] font-extrabold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
+              Matriz Consolidada - Visão Apoio
+            </span>
+            <button onclick="toggleSortOrder()" id="sortOrderLabel" class="text-blue-600 dark:text-blue-400 font-bold text-[11px] cursor-pointer hover:underline">
+              Ordem: Crescente ↑
+            </button>
+          </div>
+        </div>
       </div>
+
+      <!-- FEED DINÂMICO (CARDS NO MOBILE/TABLET OU TABELA MATRIZ NO PC) -->
+      <div id="cardsFeedContainer" class="pb-10"></div>
+    </div>
   </main>
 
   <!-- MODAL DE DATAS -->
   <div id="dateModal"
     class="fixed inset-0 bg-black/70 backdrop-blur-xs z-50 flex items-center justify-center p-4 hidden no-print">
-    <div
-      class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl max-w-xs w-full p-4 space-y-4 shadow-2xl">
+    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl max-w-xs w-full p-4 space-y-4 shadow-2xl">
       <h3 class="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
         <svg class="w-4 h-4 text-blue-500 dark:text-blue-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
@@ -464,8 +584,7 @@
   <aside id="detailSidebar"
     class="fixed inset-x-0 bottom-0 max-h-[85vh] lg:inset-y-0 lg:right-0 lg:left-auto lg:w-[440px] lg:max-h-screen bg-white dark:bg-slate-900 border-t lg:border-t-0 lg:border-l border-slate-200 dark:border-slate-800 rounded-t-3xl lg:rounded-none z-50 transform translate-y-full lg:translate-y-0 lg:translate-x-full transition-transform duration-300 ease-out flex flex-col shadow-2xl no-print">
     <!-- Handle Mobile -->
-    <div class="w-full flex lg:hidden items-center justify-center pt-3 pb-2 cursor-pointer"
-      onclick="closeDetailSidebar()">
+    <div class="w-full flex lg:hidden items-center justify-center pt-3 pb-2 cursor-pointer" onclick="closeDetailSidebar()">
       <div class="w-12 h-1.5 bg-slate-300 dark:bg-slate-700 rounded-full"></div>
     </div>
     <div class="px-4 lg:pt-4 pb-3 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
@@ -480,8 +599,7 @@
         </svg>
       </button>
     </div>
-    <div
-      class="bg-slate-50 dark:bg-slate-950/60 px-4 py-2.5 border-b border-slate-200 dark:border-slate-800/80 flex items-center justify-between text-xs">
+    <div class="bg-slate-50 dark:bg-slate-950/60 px-4 py-2.5 border-b border-slate-200 dark:border-slate-800/80 flex items-center justify-between text-xs">
       <div>
         <span class="text-slate-500 dark:text-slate-400 text-[10px] uppercase font-bold block">Modelo</span>
         <span id="sbModelo" class="font-extrabold text-slate-900 dark:text-white text-xs">---</span>
@@ -493,6 +611,105 @@
     </div>
     <div id="sbOrdersList" class="flex-1 overflow-y-auto p-4 space-y-2.5 overscroll-contain"></div>
   </aside>
+
+
+  <!-- MODAL NOVA OP / EDITAR OP (PLANO DE CORTE) -->
+  <div id="planoCorteModal"
+    class="fixed inset-0 bg-black/70 backdrop-blur-xs z-50 flex items-center justify-center p-4 hidden no-print">
+    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl max-w-lg w-full p-5 space-y-4 shadow-2xl">
+      <div class="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 pb-3">
+        <h3 id="pcModalTitle" class="text-sm font-black text-slate-900 dark:text-white uppercase tracking-wider">Nova Ordem de Produção</h3>
+        <button onclick="closePlanoCorteModal()" class="p-1 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-white cursor-pointer">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+          </svg>
+        </button>
+      </div>
+
+      <form id="pcOpForm" onsubmit="savePlanoCorteOp(event)" class="space-y-3 text-xs">
+        <input type="hidden" id="pcEditIndex" value="-1">
+        <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
+          <div>
+            <label class="text-slate-500 dark:text-slate-400 font-bold block mb-1">Linha Apoio</label>
+            <input type="text" id="pcInputLinha" required placeholder="Ex: 1825"
+              class="w-full bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-800 rounded-lg p-2 font-bold text-slate-900 dark:text-white focus:outline-none focus:border-blue-500">
+          </div>
+          <div>
+            <label class="text-slate-500 dark:text-slate-400 font-bold block mb-1">Marca</label>
+            <input type="text" id="pcInputMarca" required placeholder="Ex: FILA"
+              class="w-full bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-800 rounded-lg p-2 font-bold text-slate-900 dark:text-white focus:outline-none focus:border-blue-500">
+          </div>
+          <div class="col-span-2 sm:col-span-1">
+            <label class="text-slate-500 dark:text-slate-400 font-bold block mb-1">Modelo</label>
+            <input type="text" id="pcInputModelo" required placeholder="Ex: WINDFLOW"
+              class="w-full bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-800 rounded-lg p-2 font-bold text-slate-900 dark:text-white focus:outline-none focus:border-blue-500">
+          </div>
+        </div>
+
+        <div>
+          <label class="text-slate-500 dark:text-slate-400 font-bold block mb-1">Descrição / Produto</label>
+          <input type="text" id="pcInputDescricao" placeholder="Ex: TENIS FILA WINDFLOW MASCULINO"
+            class="w-full bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-800 rounded-lg p-2 text-slate-900 dark:text-white focus:outline-none focus:border-blue-500">
+        </div>
+
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+          <div>
+            <label class="text-slate-500 dark:text-slate-400 font-bold block mb-1">Lote</label>
+            <input type="text" id="pcInputLote" required placeholder="Ex: FIL001713"
+              class="w-full bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-800 rounded-lg p-2 font-mono font-bold text-slate-900 dark:text-white focus:outline-none focus:border-blue-500">
+          </div>
+          <div>
+            <label class="text-slate-500 dark:text-slate-400 font-bold block mb-1">Ordem (OP)</label>
+            <input type="text" id="pcInputOrdem" required placeholder="Ex: 16465141"
+              class="w-full bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-800 rounded-lg p-2 font-mono font-bold text-slate-900 dark:text-white focus:outline-none focus:border-blue-500">
+          </div>
+          <div>
+            <label class="text-slate-500 dark:text-slate-400 font-bold block mb-1">Saldo Cort.</label>
+            <input type="number" id="pcInputSaldo" required min="0" value="0"
+              class="w-full bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-800 rounded-lg p-2 font-excel font-bold text-slate-900 dark:text-white focus:outline-none focus:border-blue-500">
+          </div>
+          <div>
+            <label class="text-slate-500 dark:text-slate-400 font-bold block mb-1">Qtd. Prog.</label>
+            <input type="number" id="pcInputQtdProg" required min="1" value="732"
+              class="w-full bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-800 rounded-lg p-2 font-excel font-bold text-slate-900 dark:text-white focus:outline-none focus:border-blue-500">
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div>
+            <label class="text-slate-500 dark:text-slate-400 font-bold block mb-1">Status Corte</label>
+            <select id="pcInputStatusCorte"
+              class="w-full bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-800 rounded-lg p-2 font-bold text-slate-900 dark:text-white focus:outline-none">
+              <option value="FALTA CORTAR">FALTA CORTAR</option>
+              <option value="GIRO DE CORTE">GIRO DE CORTE</option>
+              <option value="CONCLUÍDO">CONCLUÍDO</option>
+            </select>
+          </div>
+          <div>
+            <label class="text-slate-500 dark:text-slate-400 font-bold block mb-1">Status Operação</label>
+            <select id="pcInputStatusFinal"
+              class="w-full bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-800 rounded-lg p-2 font-bold text-slate-900 dark:text-white focus:outline-none">
+              <option value="FALTA CORTAR">FALTA CORTAR</option>
+              <option value="EM ANDAMENTO">EM ANDAMENTO</option>
+              <option value="CONCLUÍDO">CONCLUÍDO</option>
+            </select>
+          </div>
+          <div>
+            <label class="text-slate-500 dark:text-slate-400 font-bold block mb-1">Data Embarque</label>
+            <input type="text" id="pcInputEmbarque" placeholder="DD/MM/AA"
+              class="w-full bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-800 rounded-lg p-2 font-excel text-slate-900 dark:text-white focus:outline-none focus:border-blue-500">
+          </div>
+        </div>
+
+        <div class="flex items-center justify-end space-x-2 pt-3 border-t border-slate-200 dark:border-slate-800">
+          <button type="button" onclick="closePlanoCorteModal()"
+            class="px-3.5 py-2 rounded-xl bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-300 font-semibold cursor-pointer">Cancelar</button>
+          <button type="submit"
+            class="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold cursor-pointer">Salvar OP</button>
+        </div>
+      </form>
+    </div>
+  </div>
 
   <!-- Módulos JavaScript -->
   <script src="./js/config.js"></script>

@@ -3,7 +3,18 @@
  */
 
 function rebuildAllData() {
+
+  const passesSelectorFilter = (apoioVal, modeloVal) => {
+    if (!selectedApoioModeloFilter || selectedApoioModeloFilter.size === 0) return true;
+    const aKey = `APOIO::${String(apoioVal || '').trim().toUpperCase()}`;
+    const mKey = `MODELO::${String(modeloVal || '').trim().toUpperCase()}`;
+    return selectedApoioModeloFilter.has(aKey) || selectedApoioModeloFilter.has(mKey);
+  };
+
+  
+
   const query = activeSearchQuery.toLowerCase();
+  
 
   const giroByModelo = new Map();
   const giroOpsPorModelo = new Set();
@@ -59,7 +70,7 @@ function rebuildAllData() {
     }
   }
 
-  ['apoio', 'corte', 'serigrafia', 'retorno'].forEach(tab => {
+  ['apoio', 'corte', 'serigrafia', 'retorno', 'planoCorte'].forEach(tab => {
     const dSet = new Set();
     for (let i = 0, len = rawApiRecords.length; i < len; i++) {
       const item = rawApiRecords[i];
@@ -346,6 +357,134 @@ function rebuildAllData() {
   }
   dataRetorno = Array.from(mapRetorno.values());
 
+
+  // 5. PLANO DE CORTE (Matriz Consolidada Completa com Apoio + Programação + Follow)
+  const pcStart = tabDateFilters.planoCorte.start ? parseDateToNumber(tabDateFilters.planoCorte.start) : 0;
+  const pcEnd = tabDateFilters.planoCorte.end ? parseDateToNumber(tabDateFilters.planoCorte.end) : 99999999;
+  const listPlanoCorte = [];
+
+  const giroByModeloPc = new Map();
+  const supByModeloPc = new Map();
+  const giroApoioByModeloPc = new Map();
+  const kCostByModeloPc = new Map();
+
+  for (let i = 0; i < rawApiRecords.length; i++) {
+    const it = rawApiRecords[i];
+    const mKey = String(it.MODELO || it.NOME_PRODUTO || '').trim().toUpperCase();
+    if (!mKey) continue;
+    giroByModeloPc.set(mKey, (giroByModeloPc.get(mKey) || 0) + getSerigGiro(it));
+    supByModeloPc.set(mKey, (supByModeloPc.get(mKey) || 0) + getSupermercado(it));
+    giroApoioByModeloPc.set(mKey, (giroApoioByModeloPc.get(mKey) || 0) + getValorApoioComFallback(it));
+    kCostByModeloPc.set(mKey, (kCostByModeloPc.get(mKey) || 0) + getKanbanCostAbast(it));
+  }
+
+  for (let i = 0; i < rawApiRecords.length; i++) {
+    const item = rawApiRecords[i];
+
+    const apoio = getLinhaApoioAlmox(item) || String(item.LINHA_APOIO_HEIJUNKA_ || 'SEM ALMOX').trim();
+    const modelo = String(item.MODELO || item.NOME_PRODUTO || '---').trim();
+    const modUpper = modelo.toUpperCase();
+
+    const pessApoio = getPessApoio(item);
+    const freq = item.FREQ !== undefined && item.FREQ !== null && String(item.FREQ).trim() !== '' ? String(item.FREQ).trim() : '0';
+    const supermercado = supByModeloPc.get(modUpper) || getSupermercado(item);
+    const giroApoio = giroApoioByModeloPc.get(modUpper) || getValorApoioComFallback(item);
+    const serigrafia = String(item.LINHA_SERIGRAFIA_ALMOX || '---').trim();
+    const serigGiro = giroByModeloPc.get(modUpper) || getSerigGiro(item);
+    const costura = String(item.LINHA_COSTURA_ || item.LINHA_COSTURA || '---').trim();
+    const kanbanCost = kCostByModeloPc.get(modUpper) || getKanbanCostAbast(item);
+    const maqProg = getMaqProg(item);
+    const montagem = String(item.LINHA_MONTAGEM || '---').trim();
+    const sola = String(item.SOLA || item.SOLADO || '').trim();
+    const familia = String(item['FAMÍLIA_'] || item.FAMILIA || 'ENSACADO').trim();
+
+    const semanaOriginal = String(item.SEMANA_ORIGINAL || item.SEM_ORIGINAL || '---').trim();
+    const dtEmbarqueRaw = item.DT_EMBARQUE || item.DATA_EMBARQUE || item.EMBARQUE || '';
+    const dtEmbarque = getStrictCleanDate(dtEmbarqueRaw) || String(dtEmbarqueRaw || '---').trim();
+    const semanaProducao = String(item.SEMANA || item.SEMANA_PRODUCAO || item.SEM || '---').trim();
+    const nomeProduto = String(item.NOME_PRODUTO || item.DESCRICAO || modelo).trim();
+    const lote = String(item.LOTE || item['LOTE_(COR_DO_TALÃO)'] || item.NUM_LOTE || '---').trim();
+    const ordem = String(item.ORDEM || item.ORDEM_PRODUCAO || item.NUM_ORDEM || item.OP || `OP-${i + 1}`).trim();
+    const qtdProgramada = parseNumericValue(item.QTD_PROGRAMADA || item['QTD._APOIO'] || item.QTD_A_CORTAR);
+    const saldoCort = getSaldoCorte(item);
+
+    const abastecido = String(
+      item['STATUS_DA_OPERAÇÃO_042'] ||
+      item.STATUS_DA_OPERACAO_042 ||
+      item.ABASTECIDO ||
+      item.STATUS_SERIG_E_CORTE ||
+      item.STATUS_CORTE ||
+      item['STATUS_DA_OPERAÇÃO'] ||
+      item.STATUS_DA_OPERACAO ||
+      '---'
+    ).trim().toUpperCase();
+
+    // Ignora tudo que estiver como APOIO FINALIZADO
+    if (abastecido === 'APOIO FINALIZADO' || abastecido.includes('APOIO FINALIZADO')) continue;
+
+    // Colunas FOLLOW M2, FOLLOW PAR, FOLLOW UND, FOLLOW TECELAGEM
+    const followM2 = getFlexibleField(item, ['FOLLOW_M2', 'FOLLOW M2', 'FOLLOWM2']);
+    const followPar = getFlexibleField(item, ['FOLLOW_PAR', 'FOLLOW PAR', 'FOLLOWPAR']);
+    const followUnd = getFlexibleField(item, ['FOLLOW_UND', 'FOLLOW UND', 'FOLLOWUND']);
+    const followTecelagem = getFlexibleField(item, ['FOLLOW_TECELAGEM', 'FOLLOW TECELAGEM', 'FOLLOWTECELAGEM']);
+
+    const dataOriginal = extractItemDate(item, 'planoCorte') || getStrictCleanDate(item.DATA_ORIGINAL) || '---';
+
+    if (qtdProgramada <= 0 && saldoCort <= 0) continue;
+
+    if (dataOriginal !== '---') {
+      const dNum = parseDateToNumber(dataOriginal);
+      if (dNum < pcStart || dNum > pcEnd) continue;
+    }
+
+    if (query) {
+      const match = apoio.toLowerCase().includes(query) ||
+        modelo.toLowerCase().includes(query) ||
+        nomeProduto.toLowerCase().includes(query) ||
+        lote.toLowerCase().includes(query) ||
+        ordem.toLowerCase().includes(query) ||
+        abastecido.toLowerCase().includes(query) ||
+        familia.toLowerCase().includes(query) ||
+        followM2.toLowerCase().includes(query) ||
+        followPar.toLowerCase().includes(query) ||
+        followUnd.toLowerCase().includes(query) ||
+        followTecelagem.toLowerCase().includes(query);
+      if (!match) continue;
+    }
+
+    listPlanoCorte.push({
+      rawIndex: i,
+      apoio,
+      modelo,
+      pessApoio,
+      freq,
+      supermercado,
+      giroApoio,
+      serigrafia,
+      serigGiro,
+      costura,
+      kanbanCost,
+      maqProg,
+      montagem,
+      sola,
+      familia,
+      semanaOriginal,
+      dtEmbarque,
+      semanaProducao,
+      nomeProduto,
+      lote,
+      ordem,
+      qtdProgramada,
+      abastecido,
+      followM2,
+      followPar,
+      followUnd,
+      followTecelagem
+    });
+  }
+
+  dataPlanoCorte = listPlanoCorte;
+
   sortCurrentDataset();
 }
 
@@ -363,4 +502,11 @@ function sortCurrentDataset() {
   if (currentTab === 'corte') dataCorte.sort(sortByApoioSequence);
   if (currentTab === 'serigrafia') dataSerigrafia.sort(sortByApoioSequence);
   if (currentTab === 'retorno') dataRetorno.sort(sortByApoioSequence);
+  if (currentTab === 'planoCorte') {
+    dataPlanoCorte.sort((a, b) => {
+      const cmp = compareApoioKeys(a.linha, b.linha);
+      if (cmp !== 0) return cmp;
+      return String(a.ordem || '').localeCompare(String(b.ordem || ''), undefined, { numeric: true });
+    });
+  }
 }
