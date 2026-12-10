@@ -15,7 +15,8 @@ let tabSearchQueries = {
   corte: "",
   serigrafia: "",
   retorno: "",
-  planoCorte: ""
+  planoCorte: "",
+  entregaMes: ""
 };
 let sortDescending = true;
 let retornoFilterMode = 'todos';
@@ -25,15 +26,16 @@ const tabDateFilters = {
   corte: { start: '', end: '', allDates: [], sortedDates: [] },
   serigrafia: { start: '', end: '', allDates: [], sortedDates: [] },
   retorno: { start: '', end: '', allDates: [], sortedDates: [] },
-  planoCorte: { start: '', end: '', allDates: [], sortedDates: [] }
+  planoCorte: { start: '', end: '', allDates: [], sortedDates: [] },
+  entregaMes: { start: '', end: '', allDates: [], sortedDates: [] }
 };
 
 let dataApoio = [];
 let dataCorte = [];
 let dataSerigrafia = [];
 let dataRetorno = [];
-
 let dataPlanoCorte = [];
+let dataEntregaMes = [];
 let pcFilterStatusCorte = 'TODOS';
 let pcFilterStatusFinal = 'TODOS';
 let selectedApoioModeloFilter = new Set();

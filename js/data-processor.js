@@ -16,6 +16,7 @@ function rebuildAllData() {
   const querySerig = String(tabSearchQueries.serigrafia || '').trim().toLowerCase();
   const queryRetorno = String(tabSearchQueries.retorno || '').trim().toLowerCase();
   const queryPlanoCorte = String(tabSearchQueries.planoCorte || '').trim().toLowerCase();
+  const queryEntregaMes = String(tabSearchQueries.entregaMes || '').trim().toLowerCase();
 
   const giroByModelo = new Map();
   const giroOpsPorModelo = new Set();
@@ -31,7 +32,7 @@ function rebuildAllData() {
     const modKey = String(item.MODELO || item.NOME_PRODUTO || '').trim().toUpperCase();
     if (!modKey) continue;
 
-    const opId = String(item.ORDEM || item.ORDEM_PRODUCAO || item.NUM_ORDEM || item.OP || '').trim();
+    const opId = String(item.ORDEM || item.ORDEM_PRO || item.ORDEM_PRODUCAO || item.NUM_ORDEM || item.OP || '').trim();
 
     const giroVal = getSerigGiro(item);
     if (giroVal > 0) {
@@ -71,7 +72,7 @@ function rebuildAllData() {
     }
   }
 
-  ['apoio', 'corte', 'serigrafia', 'retorno', 'planoCorte'].forEach(tab => {
+  ['apoio', 'corte', 'serigrafia', 'retorno', 'planoCorte', 'entregaMes'].forEach(tab => {
     const dSet = new Set();
     for (let i = 0, len = rawApiRecords.length; i < len; i++) {
       const item = rawApiRecords[i];
@@ -81,7 +82,9 @@ function rebuildAllData() {
         if (!serig || serig === 'N. SERIG' || serig === 'N.SERIG' || serig === 'SEM SERIGRAFIA' || serig === 'SEM SERIG' || serig === '---') continue;
         if (getSerigQty(item) <= 0) continue;
       }
-      const dk = extractItemDate(item, tab);
+      const dk = (tab === 'entregaMes')
+        ? getStrictCleanDate(item.DT_EMBARQUE || item.DATA_EMBARQUE || item.EMBARQUE)
+        : extractItemDate(item, tab);
       if (dk) dSet.add(dk);
     }
 
@@ -408,7 +411,13 @@ function rebuildAllData() {
     const semanaProducao = String(item.SEMANA || item.SEMANA_PRODUCAO || item.SEM || '---').trim();
     const nomeProduto = String(item.NOME_PRODUTO || item.DESCRICAO || modelo).trim();
     const lote = String(item.LOTE || item['LOTE_(COR_DO_TALÃO)'] || item.NUM_LOTE || '---').trim();
-    const ordem = String(item.ORDEM || item.ORDEM_PRODUCAO || item.NUM_ORDEM || item.OP || `OP-${i + 1}`).trim();
+
+    // Prioriza o número real da OP (ORDEM / ORDEM_PRO) antes de ORDEM_P (F/QUADRO)
+    const rawOrdemPc = String(item.ORDEM || item.ORDEM_PRO || item.ORDEM_PRODUCAO || item.NUM_ORDEM || item.OP || '').trim();
+    const ordem = (rawOrdemPc && rawOrdemPc !== '---' && rawOrdemPc !== '#N/A' && rawOrdemPc.toUpperCase() !== 'F/QUADRO')
+      ? rawOrdemPc
+      : String(item.ORDEM_P || rawOrdemPc || `OP-${i + 1}`).trim();
+
     const qtdProgramada = parseNumericValue(item.QTD_PROGRAMADA || item['QTD._APOIO'] || item.QTD_A_CORTAR);
     const saldoCort = getSaldoCorte(item);
 
@@ -488,6 +497,118 @@ function rebuildAllData() {
   }
 
   dataPlanoCorte = listPlanoCorte;
+
+  // 6. ENTREGA DO MÊS (Agrupado por Mês de Embarque com Resumo por Status e Marca)
+  const emStart = tabDateFilters.entregaMes.start ? parseDateToNumber(tabDateFilters.entregaMes.start) : 0;
+  const emEnd = tabDateFilters.entregaMes.end ? parseDateToNumber(tabDateFilters.entregaMes.end) : 99999999;
+  const listEntregaMes = [];
+
+  const mesesNomes = [
+    'JANEIRO', 'FEVEREIRO', 'MARÇO', 'ABRIL', 'MAIO', 'JUNHO',
+    'JULHO', 'AGOSTO', 'SETEMBRO', 'OUTUBRO', 'NOVEMBRO', 'DEZEMBRO'
+  ];
+
+  for (let i = 0; i < rawApiRecords.length; i++) {
+    const item = rawApiRecords[i];
+
+    const dtEmbarqueRaw = item.DT_EMBARQUE || item.DATA_EMBARQUE || item.EMBARQUE || '';
+    const dtEmbarque = getStrictCleanDate(dtEmbarqueRaw);
+    if (!dtEmbarque) continue;
+
+    const dNum = parseDateToNumber(dtEmbarque);
+    if (dNum < emStart || dNum > emEnd) continue;
+
+    const abastecido = String(
+      item['STATUS_DA_OPERAÇÃO_042'] ||
+      item.STATUS_DA_OPERACAO_042 ||
+      item.ABASTECIDO ||
+      item.STATUS_SERIG_E_CORTE ||
+      item.STATUS_CORTE ||
+      item['STATUS_DA_OPERAÇÃO'] ||
+      item.STATUS_DA_OPERACAO ||
+      '---'
+    ).trim().toUpperCase();
+
+    if (abastecido === 'APOIO FINALIZADO' || abastecido.includes('APOIO FINALIZADO')) continue;
+
+    const qtd = parseNumericValue(item.QTD_PROGRAMADA || item['QTD._APOIO'] || item.QTD_A_CORTAR);
+    if (qtd <= 0) continue;
+
+    const parts = dtEmbarque.split('/');
+    const mesIdx = parseInt(parts[1], 10) - 1;
+    const anoStr = parts[2] && parts[2].length === 2 ? `20${parts[2]}` : (parts[2] || '2026');
+    const monthSortKey = `${anoStr}-${String(mesIdx + 1).padStart(2, '0')}`;
+    const monthTitle = mesIdx >= 0 && mesIdx < 12 ? `ENTREGA DE ${mesesNomes[mesIdx]}` : 'SEM MÊS';
+
+    const semana = String(item.SEMANA || item.SEMANA_PRODUCAO || item.SEM || '---').trim();
+    const lote = String(item.LOTE || item['LOTE_(COR_DO_TALÃO)'] || item.NUM_LOTE || '---').trim();
+
+    // Prioriza o número real da OP (ORDEM / ORDEM_PRO) antes de ORDEM_P (F/QUADRO)
+    const rawOrdem = String(item.ORDEM || item.ORDEM_PRO || item.ORDEM_PRODUCAO || item.NUM_ORDEM || item.OP || '').trim();
+    const ordem = (rawOrdem && rawOrdem !== '---' && rawOrdem !== '#N/A' && rawOrdem.toUpperCase() !== 'F/QUADRO')
+      ? rawOrdem
+      : String(item.ORDEM_P || rawOrdem || `OP-${i + 1}`).trim();
+
+    const nomeProduto = String(item.NOME_PRODUTO || item.DESCRICAO || item.MODELO || '---').trim();
+    const modelo = String(item.MODELO || nomeProduto || '---').trim();
+
+    // Lê diretamente a coluna MARCA da API (com fallback pelo produto/lote)
+    const rawMarca = String(item.MARCA || '').trim().toUpperCase();
+    let marca = (rawMarca && rawMarca !== '---' && rawMarca !== '#N/A') ? rawMarca : '';
+    if (!marca) {
+      const upperProd = nomeProduto.toUpperCase();
+      const upperLote = lote.toUpperCase();
+      if (upperProd.includes('FILA') || upperLote.startsWith('BRIT')) marca = 'FILA';
+      else if (upperProd.includes('UMBRO') || upperLote.startsWith('BRI')) marca = 'UMBRO';
+      else if (upperProd.includes('ASICS') || upperLote.startsWith('ASB')) marca = 'ASICS';
+      else marca = 'OUTRAS';
+    }
+
+    // Consolida pendências de Follow (exceto MP OK) na coluna Retorno de Faturamento MP
+    const fFields = [
+      getFlexibleField(item, ['FOLLOW_M2', 'FOLLOW M2', 'FOLLOWM2']),
+      getFlexibleField(item, ['FOLLOW_PAR', 'FOLLOW PAR', 'FOLLOWPAR']),
+      getFlexibleField(item, ['FOLLOW_UND', 'FOLLOW UND', 'FOLLOWUND']),
+      getFlexibleField(item, ['FOLLOW_TECELAGEM', 'FOLLOW TECELAGEM', 'FOLLOWTECELAGEM'])
+    ]
+      .map(v => String(v || '').trim())
+      .filter(v => v && v !== '---' && v !== '-' && v.toUpperCase() !== 'MP OK' && v.toUpperCase() !== 'OK');
+
+    const retornoMp = fFields.length > 0 ? fFields.join(' | ') : '---';
+
+    if (queryEntregaMes) {
+      const match = dtEmbarque.toLowerCase().includes(queryEntregaMes) ||
+        monthTitle.toLowerCase().includes(queryEntregaMes) ||
+        semana.toLowerCase().includes(queryEntregaMes) ||
+        lote.toLowerCase().includes(queryEntregaMes) ||
+        ordem.toLowerCase().includes(queryEntregaMes) ||
+        nomeProduto.toLowerCase().includes(queryEntregaMes) ||
+        modelo.toLowerCase().includes(queryEntregaMes) ||
+        marca.toLowerCase().includes(queryEntregaMes) ||
+        abastecido.toLowerCase().includes(queryEntregaMes) ||
+        retornoMp.toLowerCase().includes(queryEntregaMes);
+      if (!match) continue;
+    }
+
+    listEntregaMes.push({
+      rawIndex: i,
+      monthSortKey,
+      monthTitle,
+      dtEmbarque,
+      dateNum: dNum,
+      semana,
+      lote,
+      ordem,
+      nomeProduto,
+      modelo,
+      marca,
+      abastecido,
+      retornoMp,
+      qtd
+    });
+  }
+
+  dataEntregaMes = listEntregaMes;
 
   sortCurrentDataset();
 }

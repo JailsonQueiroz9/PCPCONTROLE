@@ -150,7 +150,7 @@ function renderCurrentTab() {
 
   const kpiContainer = document.getElementById('kpiContainer');
   if (kpiContainer) {
-    if (currentTab === 'retorno' || currentTab === 'planoCorte') {
+    if (currentTab === 'retorno' || currentTab === 'planoCorte' || currentTab === 'entregaMes') {
       kpiContainer.classList.add('hidden');
     } else {
       kpiContainer.classList.remove('hidden');
@@ -163,12 +163,17 @@ function renderCurrentTab() {
   if (selectorWrapper) {
     if (currentTab === 'planoCorte') {
       selectorWrapper.classList.remove('hidden');
-      if (searchInputWrapper) searchInputWrapper.className = "relative flex-1 sm:w-72";
+      if (searchInputWrapper) searchInputWrapper.className = "relative flex-1 sm:w-72 z-20";
     } else {
       selectorWrapper.classList.add('hidden');
       document.getElementById('apoioModeloDropdown')?.classList.add('hidden');
-      if (searchInputWrapper) searchInputWrapper.className = "relative flex-1 sm:w-96";
+      if (searchInputWrapper) searchInputWrapper.className = "relative flex-1 sm:w-96 z-20";
     }
+  }
+
+  if (currentTab === 'entregaMes') {
+    renderTabEntregaMes();
+    return;
   }
 
   if (layoutMode === 'table') {
@@ -205,7 +210,7 @@ function buildSoladoCardBadge(row) {
  */
 function renderDesktopMatrix() {
   const container = document.getElementById('cardsFeedContainer');
-  container.className = "pb-8";
+  container.className = "pb-1";
 
   if (currentTab === 'planoCorte') {
     renderPlanoCorteMatrix(container);
@@ -1173,7 +1178,8 @@ function openDateModal() {
     corte: 'Visão Corte',
     serigrafia: 'Serigrafia',
     retorno: 'Retorno',
-    planoCorte: 'Plano de Corte'
+    planoCorte: 'Plano de Corte',
+    entregaMes: 'Entrega do Mês'
   };
   title.textContent = `Filtrar Período (${tabNames[currentTab] || ''})`;
   const curStart = tabDateFilters[currentTab].start;
@@ -1443,7 +1449,6 @@ function getFollowCellProps(val) {
   const up = clean.toUpperCase();
   const escapedTitle = clean.replace(/"/g, '&quot;');
 
-  // 1. Verde: MP OK ou OK
   if (up === 'MP OK' || up === 'OK') {
     return {
       tdClass: 'bg-emerald-600 text-white font-black',
@@ -1452,7 +1457,6 @@ function getFollowCellProps(val) {
     };
   }
 
-  // 2. Vermelho: descrição com OC (sozinho ou junto com NF)
   const hasOC = /\bOC\b/.test(up) || up.includes(' OC ');
   const hasNF = /\bNF\b/.test(up) || up.includes(' NF ') || up.includes('NF-');
 
@@ -1464,7 +1468,6 @@ function getFollowCellProps(val) {
     };
   }
 
-  // 3. Amarelo: descrição apenas com NF (sem OC)
   if (hasNF) {
     return {
       tdClass: 'bg-amber-400 text-slate-950 font-bold',
@@ -1473,7 +1476,6 @@ function getFollowCellProps(val) {
     };
   }
 
-  // 4. Demais textos (ex.: EM TRÂNSITO, FALTA FATURA): fundo branco padrão
   return {
     tdClass: 'bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-200 font-semibold',
     text: clean,
@@ -1485,7 +1487,6 @@ function getFollowSquareProps(val) {
   const raw = String(val || '').trim();
   const clean = raw.replace(/^[-–—\s]+$/, '');
 
-  // Sem informação: quadradinho branco
   if (!clean || clean === '---') {
     return {
       squareClass: 'bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700',
@@ -1497,7 +1498,6 @@ function getFollowSquareProps(val) {
   const up = clean.toUpperCase();
   const escapedTitle = clean.replace(/"/g, '&quot;');
 
-  // 1. Verde: MP OK ou OK
   if (up === 'MP OK' || up === 'OK') {
     return {
       squareClass: 'bg-emerald-600 border border-emerald-700 shadow-2xs',
@@ -1506,7 +1506,6 @@ function getFollowSquareProps(val) {
     };
   }
 
-  // 2. Vermelho: descrição com OC (sozinho ou junto com NF)
   const hasOC = /\bOC\b/.test(up) || up.includes(' OC ');
   const hasNF = /\bNF\b/.test(up) || up.includes(' NF ') || up.includes('NF-');
 
@@ -1518,7 +1517,6 @@ function getFollowSquareProps(val) {
     };
   }
 
-  // 3. Amarelo: descrição apenas com NF (sem OC)
   if (hasNF) {
     return {
       squareClass: 'bg-amber-400 border border-amber-500 shadow-2xs',
@@ -1527,7 +1525,6 @@ function getFollowSquareProps(val) {
     };
   }
 
-  // 4. Demais textos: quadradinho branco com borda destacada
   return {
     squareClass: 'bg-white dark:bg-slate-800 border border-slate-400 dark:border-slate-600',
     label: '',
@@ -1845,4 +1842,389 @@ function openPlanoCorteOpSidebar(rawIndex) {
   setTimeout(() => {
     sidebar.classList.remove('translate-y-full', 'lg:translate-x-full');
   }, 10);
+}
+
+/**
+ * RENDERIZAÇÃO DA ABA "ENTREGA DO MÊS" (AGRUPADA POR MÊS COM RESUMO E GRÁFICO PIZZA)
+ */
+/**
+ * GERADOR DE GRÁFICO PIZZA 3D EXECUTIVO (BASE EXTRUDADA + ILUMINAÇÃO + RÓTULOS)
+ */
+function build3DPieChartSvg(items, total, chartId) {
+  if (!total || total <= 0) {
+    return `<div class="h-44 flex items-center justify-center text-xs text-slate-400">Sem dados</div>`;
+  }
+
+  const validItems = items.filter(it => it.value > 0);
+  const cx = 150;
+  const cy = 92;
+  const rx = 86;
+  const ry = 54;
+  const depth = 18;
+
+  let defs = `<defs>
+    <filter id="shadow_${chartId}" x="-20%" y="-20%" width="140%" height="150%">
+      <feDropShadow dx="0" dy="8" stdDeviation="6" flood-color="#0f172a" flood-opacity="0.22"/>
+    </filter>
+  `;
+
+  validItems.forEach((it, idx) => {
+    defs += `
+      <linearGradient id="gradTop_${chartId}_${idx}" x1="0%" y1="0%" x2="100%" y2="100%">
+        <stop offset="0%" stop-color="${it.lightColor || it.color}" />
+        <stop offset="100%" stop-color="${it.color}" />
+      </linearGradient>
+      <linearGradient id="gradSide_${chartId}_${idx}" x1="0%" y1="0%" x2="0%" y2="100%">
+        <stop offset="0%" stop-color="${it.color}" />
+        <stop offset="100%" stop-color="${it.darkColor || it.color}" />
+      </linearGradient>
+    `;
+  });
+  defs += `</defs>`;
+
+  let acc = 0;
+  const slices = validItems.map((it, idx) => {
+    const pct = it.value / total;
+    const startAngle = acc * 2 * Math.PI - Math.PI / 2;
+    acc += pct;
+    const endAngle = acc * 2 * Math.PI - Math.PI / 2;
+    const midAngle = (startAngle + endAngle) / 2;
+    return { ...it, idx, pct, startAngle, endAngle, midAngle };
+  });
+
+  // 1. Extrusão 3D (paredes laterais inferiores)
+  let sideWalls = '';
+  slices.forEach(s => {
+    if (s.pct >= 0.999) {
+      sideWalls += `
+        <path d="M ${cx - rx} ${cy} L ${cx - rx} ${cy + depth} A ${rx} ${ry} 0 1 0 ${cx + rx} ${cy + depth} L ${cx + rx} ${cy} A ${rx} ${ry} 0 1 1 ${cx - rx} ${cy} Z"
+          fill="url(#gradSide_${chartId}_${s.idx})" />
+      `;
+      return;
+    }
+
+    const x1 = cx + rx * Math.cos(s.startAngle);
+    const y1 = cy + ry * Math.sin(s.startAngle);
+    const x2 = cx + rx * Math.cos(s.endAngle);
+    const y2 = cy + ry * Math.sin(s.endAngle);
+    const largeArc = s.pct > 0.5 ? 1 : 0;
+
+    sideWalls += `
+      <path d="M ${x1.toFixed(2)} ${y1.toFixed(2)}
+               L ${x1.toFixed(2)} ${(y1 + depth).toFixed(2)}
+               A ${rx} ${ry} 0 ${largeArc} 1 ${x2.toFixed(2)} ${(y2 + depth).toFixed(2)}
+               L ${x2.toFixed(2)} ${y2.toFixed(2)}
+               A ${rx} ${ry} 0 ${largeArc} 0 ${x1.toFixed(2)} ${y1.toFixed(2)} Z"
+        fill="url(#gradSide_${chartId}_${s.idx})" stroke="rgba(15,23,42,0.18)" stroke-width="0.6" />
+    `;
+  });
+
+  // 2. Tampo superior iluminado + Rótulos de porcentagem
+  let topFaces = '';
+  let labelsLayer = '';
+
+  slices.forEach(s => {
+    const pctText = `${Math.round(s.pct * 100)}%`;
+
+    if (s.pct >= 0.999) {
+      topFaces += `<ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" fill="url(#gradTop_${chartId}_${s.idx})" stroke="#ffffff" stroke-width="1.2" />`;
+      labelsLayer += `
+        <text x="${cx}" y="${cy + 4}" text-anchor="middle" fill="#ffffff" font-size="12" font-weight="900" font-family="Inter, sans-serif">
+          ${pctText}
+        </text>
+      `;
+      return;
+    }
+
+    const x1 = cx + rx * Math.cos(s.startAngle);
+    const y1 = cy + ry * Math.sin(s.startAngle);
+    const x2 = cx + rx * Math.cos(s.endAngle);
+    const y2 = cy + ry * Math.sin(s.endAngle);
+    const largeArc = s.pct > 0.5 ? 1 : 0;
+
+    topFaces += `
+      <path d="M ${cx} ${cy} L ${x1.toFixed(2)} ${y1.toFixed(2)} A ${rx} ${ry} 0 ${largeArc} 1 ${x2.toFixed(2)} ${y2.toFixed(2)} Z"
+        fill="url(#gradTop_${chartId}_${s.idx})" stroke="#ffffff" stroke-width="1.2" />
+    `;
+
+    if (s.pct >= 0.06) {
+      const lx = cx + (rx * 0.62) * Math.cos(s.midAngle);
+      const ly = cy + (ry * 0.62) * Math.sin(s.midAngle);
+      labelsLayer += `
+        <text x="${lx.toFixed(1)}" y="${(ly + 3).toFixed(1)}" text-anchor="middle" fill="#ffffff"
+          font-size="10.5" font-weight="900" font-family="Inter, sans-serif"
+          style="text-shadow: 0 1px 2px rgba(0,0,0,0.65);">
+          ${pctText}
+        </text>
+      `;
+    }
+  });
+
+  // 3. Reflexo especular sutil no topo para efeito 3D vítreo
+  const gloss = `<ellipse cx="${cx}" cy="${cy - 6}" rx="${rx * 0.72}" ry="${ry * 0.55}" fill="rgba(255,255,255,0.10)" pointer-events="none" />`;
+
+  return `
+    <svg viewBox="0 0 300 205" class="w-full max-w-[270px] h-44 mx-auto select-none">
+      ${defs}
+      <g filter="url(#shadow_${chartId})">
+        ${sideWalls}
+        ${topFaces}
+        ${gloss}
+      </g>
+      ${labelsLayer}
+    </svg>
+  `;
+}
+
+/**
+ * RENDERIZAÇÃO DA ABA "ENTREGA DO MÊS" (STATUS + MARCAS + GRÁFICOS 3D + TABELA)
+ */
+function renderTabEntregaMes() {
+  const container = document.getElementById('cardsFeedContainer');
+  container.className = "space-y-6 pb-8";
+  document.getElementById('sectionFeedTitle').textContent = `Entrega do Mês (${dataEntregaMes.length} OPs)`;
+  document.getElementById('subFilterRetorno')?.classList.add('hidden');
+
+  if (dataEntregaMes.length === 0) {
+    container.innerHTML = `<div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-10 text-center text-slate-500 text-xs">Nenhum registro encontrado para o período ou filtro selecionado.</div>`;
+    return;
+  }
+
+  const monthsMap = new Map();
+  dataEntregaMes.forEach(r => {
+    if (!monthsMap.has(r.monthSortKey)) {
+      monthsMap.set(r.monthSortKey, { title: r.monthTitle, rows: [] });
+    }
+    monthsMap.get(r.monthSortKey).rows.push(r);
+  });
+
+  const sortedMonthKeys = Array.from(monthsMap.keys()).sort();
+
+  const statusConfig = [
+    { key: 'FALTA CORTAR', label: 'FALTA CORTAR', color: '#dc2626', lightColor: '#f87171', darkColor: '#7f1d1d', textClass: 'text-red-600 dark:text-red-400 font-black' },
+    { key: 'GIRO DE CORTE', label: 'GIRO DE CORTE', color: '#ea580c', lightColor: '#fb923c', darkColor: '#7c2d12', textClass: 'text-slate-900 dark:text-white font-bold' },
+    { key: 'ENF. OK FALTA SERIG.', label: 'ENF. OK FALTA SERIG.', color: '#64748b', lightColor: '#94a3b8', darkColor: '#334155', textClass: 'text-slate-900 dark:text-white font-bold' },
+    { key: 'GIRO SERIGRAFIA', label: 'GIRO SERIGRAFIA', color: '#16a34a', lightColor: '#4ade80', darkColor: '#14532d', textClass: 'text-slate-900 dark:text-white font-bold' },
+    { key: 'GIRO DO APOIO', label: 'GIRO DO APOIO', color: '#7c3aed', lightColor: '#a78bfa', darkColor: '#4c1d95', textClass: 'text-purple-600 dark:text-purple-400 font-bold' },
+    { key: 'KANBAN SUPERMERCADO', label: 'KANBAN SUPERMERCADO', color: '#2563eb', lightColor: '#60a5fa', darkColor: '#1e3a8a', textClass: 'text-blue-600 dark:text-blue-400 font-bold' }
+  ];
+
+  const brandPalette = {
+    'FILA': { color: '#1d4ed8', lightColor: '#60a5fa', darkColor: '#1e3a8a', badge: 'bg-blue-100 text-blue-800 dark:bg-blue-950 dark:text-blue-300' },
+    'UMBRO': { color: '#059669', lightColor: '#34d399', darkColor: '#064e3b', badge: 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300' },
+    'ASICS': { color: '#d97706', lightColor: '#fbbf24', darkColor: '#78350f', badge: 'bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300' },
+    'OUTRAS': { color: '#64748b', lightColor: '#94a3b8', darkColor: '#334155', badge: 'bg-slate-200 text-slate-800 dark:bg-slate-800 dark:text-slate-300' }
+  };
+
+  const htmlBlocks = sortedMonthKeys.map((mKey, mIdx) => {
+    const group = monthsMap.get(mKey);
+    const rows = [...group.rows].sort((a, b) => {
+      if (a.dateNum !== b.dateNum) return a.dateNum - b.dateNum;
+      return String(a.ordem).localeCompare(String(b.ordem), undefined, { numeric: true });
+    });
+
+    const sums = {
+      'FALTA CORTAR': 0,
+      'GIRO DE CORTE': 0,
+      'ENF. OK FALTA SERIG.': 0,
+      'GIRO SERIGRAFIA': 0,
+      'GIRO DO APOIO': 0,
+      'KANBAN SUPERMERCADO': 0
+    };
+    const brandMap = new Map();
+    let monthTotal = 0;
+
+    rows.forEach(r => {
+      monthTotal += r.qtd;
+
+      // Soma Status
+      const st = r.abastecido;
+      if (st.includes('FALTA CORTAR')) sums['FALTA CORTAR'] += r.qtd;
+      else if (st.includes('GIRO DE CORTE')) sums['GIRO DE CORTE'] += r.qtd;
+      else if (st.includes('ENF') && st.includes('SERIG')) sums['ENF. OK FALTA SERIG.'] += r.qtd;
+      else if (st.includes('GIRO SERIG')) sums['GIRO SERIGRAFIA'] += r.qtd;
+      else if (st.includes('GIRO DO APOIO') || st.includes('GIRO APOIO')) sums['GIRO DO APOIO'] += r.qtd;
+      else if (st.includes('SUPERMERCADO') || st.includes('KANBAN')) sums['KANBAN SUPERMERCADO'] += r.qtd;
+      else sums['GIRO DE CORTE'] += r.qtd;
+
+      // Soma Marca
+      const bName = r.marca || 'OUTRAS';
+      brandMap.set(bName, (brandMap.get(bName) || 0) + r.qtd);
+    });
+
+    // Itens para Gráfico 3D de Status
+    const statusChartItems = statusConfig.map(sc => ({
+      label: sc.label,
+      value: sums[sc.key] || 0,
+      color: sc.color,
+      lightColor: sc.lightColor,
+      darkColor: sc.darkColor
+    }));
+
+    const statusRowsHtml = statusConfig.map(sc => {
+      const val = sums[sc.key] || 0;
+      const pct = monthTotal > 0 ? Math.round((val / monthTotal) * 100) : 0;
+      return `
+        <tr class="border-b border-slate-200 dark:border-slate-800 text-xs">
+          <td class="px-3 py-1.5 flex items-center space-x-2 ${sc.textClass}">
+            <span class="w-2.5 h-2.5 rounded-xs flex-shrink-0" style="background:${sc.color}"></span>
+            <span>${sc.label}</span>
+          </td>
+          <td class="px-3 py-1.5 text-right font-excel ${sc.textClass}">${val.toLocaleString('pt-BR')}</td>
+          <td class="px-2.5 py-1.5 text-right font-excel text-[11px] font-bold text-slate-500 dark:text-slate-400">${pct}%</td>
+        </tr>
+      `;
+    }).join('');
+
+    // Itens para Gráfico 3D de Marcas
+    const sortedBrands = Array.from(brandMap.entries()).sort((a, b) => b[1] - a[1]);
+    const brandChartItems = sortedBrands.map(([bName, val]) => {
+      const pal = brandPalette[bName] || brandPalette['OUTRAS'];
+      return {
+        label: bName,
+        value: val,
+        color: pal.color,
+        lightColor: pal.lightColor,
+        darkColor: pal.darkColor
+      };
+    });
+
+    const brandRowsHtml = sortedBrands.map(([bName, val]) => {
+      const pal = brandPalette[bName] || brandPalette['OUTRAS'];
+      const pct = monthTotal > 0 ? Math.round((val / monthTotal) * 100) : 0;
+      return `
+        <tr class="border-b border-slate-200 dark:border-slate-800 text-xs">
+          <td class="px-3 py-2 flex items-center space-x-2 font-black text-slate-900 dark:text-white">
+            <span class="w-2.5 h-2.5 rounded-xs flex-shrink-0" style="background:${pal.color}"></span>
+            <span>${bName}</span>
+          </td>
+          <td class="px-3 py-2 text-right font-excel font-black text-slate-900 dark:text-white">${val.toLocaleString('pt-BR')} <span class="text-[10px] font-normal text-slate-400">prs</span></td>
+          <td class="px-3 py-2 text-right">
+            <span class="px-2 py-0.5 rounded-full text-[10.5px] font-black font-excel ${pal.badge}">${pct}%</span>
+          </td>
+        </tr>
+      `;
+    }).join('');
+
+    const tableRowsHtml = rows.map(r => {
+      const isFaltaCortar = r.abastecido.includes('FALTA CORTAR');
+      const isForaQuadro = String(r.ordem).toUpperCase().includes('QUADRO');
+
+      const statusCellClass = isFaltaCortar
+        ? 'text-red-600 dark:text-red-400 font-black'
+        : 'text-slate-900 dark:text-slate-100 font-bold';
+      const qtdCellClass = isFaltaCortar
+        ? 'text-red-600 dark:text-red-400 font-black'
+        : 'text-slate-900 dark:text-white font-black';
+
+      const ordemHtml = isForaQuadro
+        ? `<span title="Fora de Quadro (OP ainda não oficializada no corte)" class="px-2 py-0.5 rounded bg-amber-100 text-amber-800 dark:bg-amber-950/90 dark:text-amber-300 border border-amber-300 dark:border-amber-800 text-[10px] font-extrabold">${r.ordem}</span>`
+        : `<span class="font-mono font-bold text-slate-900 dark:text-white">${r.ordem}</span>`;
+
+      return `
+        <tr onclick="openPlanoCorteOpSidebar(${r.rawIndex})" title="Clique para ver detalhes da OP ${r.ordem}"
+          class="bg-white dark:bg-slate-900 hover:bg-blue-50/70 dark:hover:bg-slate-800/80 transition text-xs cursor-pointer">
+          <td class="px-3 py-1.5 text-center font-excel font-bold text-slate-800 dark:text-slate-200 border-b border-r border-slate-200 dark:border-slate-800 whitespace-nowrap">${formatEmbarqueCurto(r.dtEmbarque)}</td>
+          <td class="px-2.5 py-1.5 text-center font-excel font-bold text-slate-700 dark:text-slate-300 border-b border-r border-slate-200 dark:border-slate-800 whitespace-nowrap">${r.semana}</td>
+          <td class="px-3 py-1.5 text-center font-mono font-bold text-slate-800 dark:text-slate-200 border-b border-r border-slate-200 dark:border-slate-800 whitespace-nowrap">${r.lote}</td>
+          <td class="px-3 py-1.5 text-center border-b border-r border-slate-200 dark:border-slate-800 whitespace-nowrap">${ordemHtml}</td>
+          <td class="px-3 py-1.5 text-left font-bold text-slate-900 dark:text-white border-b border-r border-slate-200 dark:border-slate-800 whitespace-nowrap">${r.nomeProduto}</td>
+          <td class="px-3 py-1.5 text-left font-bold text-slate-700 dark:text-slate-300 border-b border-r border-slate-200 dark:border-slate-800 whitespace-nowrap">${r.modelo}</td>
+          <td class="px-3 py-1.5 text-left ${statusCellClass} border-b border-r border-slate-200 dark:border-slate-800 whitespace-nowrap">${r.abastecido}</td>
+          <td class="px-3 py-1.5 text-left font-medium text-slate-700 dark:text-slate-300 border-b border-r border-slate-200 dark:border-slate-800">${r.retornoMp}</td>
+          <td class="px-3 py-1.5 text-right font-excel ${qtdCellClass} border-b border-slate-200 dark:border-slate-800 whitespace-nowrap">${r.qtd.toLocaleString('pt-BR')}</td>
+        </tr>
+      `;
+    }).join('');
+
+    return `
+      <section class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-sm overflow-hidden">
+        <!-- FAIXA SUPERIOR DO MÊS -->
+        <div class="px-5 py-3.5 bg-gradient-to-r from-slate-900 via-slate-800 to-slate-900 text-white flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+          <div>
+            <span class="text-[10px] font-extrabold uppercase tracking-widest text-blue-400 block">Programação de Embarque</span>
+            <h2 class="text-lg xl:text-xl font-black tracking-tight">
+              ${group.title} • TOTAL DE <span class="text-amber-400 font-excel">${monthTotal.toLocaleString('pt-BR')}</span> PARES
+            </h2>
+          </div>
+          <span class="px-3 py-1 rounded-full bg-white/10 text-xs font-bold text-slate-200 self-start sm:self-center">
+            ${rows.length} ordens programadas
+          </span>
+        </div>
+
+        <!-- PAINEL ANALÍTICO 3D: STATUS DA OPERAÇÃO + VOLUME POR MARCA -->
+        <div class="p-4 lg:p-5 bg-slate-50/80 dark:bg-slate-950/60 border-b border-slate-200 dark:border-slate-800 grid grid-cols-1 xl:grid-cols-2 gap-4">
+          
+          <!-- BLOCO 1: STATUS DA OPERAÇÃO + GRÁFICO 3D -->
+          <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-3.5 shadow-2xs grid grid-cols-1 md:grid-cols-12 gap-3 items-center">
+            <div class="md:col-span-7 overflow-hidden rounded-xl border border-slate-200 dark:border-slate-800">
+              <table class="w-full text-left border-collapse">
+                <thead>
+                  <tr class="bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 text-[10px] font-black uppercase">
+                    <th class="px-3 py-2">Status da Operação</th>
+                    <th class="px-3 py-2 text-right">Qtd. Prog.</th>
+                    <th class="px-2.5 py-2 text-right">%</th>
+                  </tr>
+                </thead>
+                <tbody>${statusRowsHtml}</tbody>
+              </table>
+            </div>
+            <div class="md:col-span-5 flex flex-col items-center justify-center">
+              <span class="text-[10px] font-black uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-0.5">Status (3D)</span>
+              ${build3DPieChartSvg(statusChartItems, monthTotal, `st_${mIdx}`)}
+            </div>
+          </div>
+
+          <!-- BLOCO 2: VOLUME POR MARCA + GRÁFICO 3D -->
+          <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-3.5 shadow-2xs grid grid-cols-1 md:grid-cols-12 gap-3 items-center">
+            <div class="md:col-span-7 overflow-hidden rounded-xl border border-slate-200 dark:border-slate-800">
+              <table class="w-full text-left border-collapse">
+                <thead>
+                  <tr class="bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 text-[10px] font-black uppercase">
+                    <th class="px-3 py-2">Marca</th>
+                    <th class="px-3 py-2 text-right">Volume</th>
+                    <th class="px-3 py-2 text-right">Share %</th>
+                  </tr>
+                </thead>
+                <tbody>${brandRowsHtml}</tbody>
+              </table>
+            </div>
+            <div class="md:col-span-5 flex flex-col items-center justify-center">
+              <span class="text-[10px] font-black uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-0.5">Participação por Marca (3D)</span>
+              ${build3DPieChartSvg(brandChartItems, monthTotal, `br_${mIdx}`)}
+            </div>
+          </div>
+
+        </div>
+
+        <!-- TABELA DETALHADA DO MÊS -->
+        <div class="overflow-x-auto">
+          <table class="w-full border-collapse text-left">
+            <thead>
+              <tr class="bg-slate-900 text-white text-[10px] uppercase tracking-wider">
+                <th class="px-3 py-2.5 text-center border-b border-r border-slate-700 whitespace-nowrap">Dt_Embarque</th>
+                <th class="px-2.5 py-2.5 text-center border-b border-r border-slate-700 whitespace-nowrap">Semana</th>
+                <th class="px-3 py-2.5 text-center border-b border-r border-slate-700 whitespace-nowrap">Lote (Cor do Talão)</th>
+                <th class="px-3 py-2.5 text-center border-b border-r border-slate-700 whitespace-nowrap">Ordem</th>
+                <th class="px-3 py-2.5 text-left border-b border-r border-slate-700 whitespace-nowrap">Nome Produto</th>
+                <th class="px-3 py-2.5 text-left border-b border-r border-slate-700 whitespace-nowrap">Modelo</th>
+                <th class="px-3 py-2.5 text-left border-b border-r border-slate-700 whitespace-nowrap">Abastecido</th>
+                <th class="px-3 py-2.5 text-left border-b border-r border-slate-700 whitespace-nowrap">Retorno de Faturamento MP / Data de Chegada MP</th>
+                <th class="px-3 py-2.5 text-right border-b border-slate-700 whitespace-nowrap">Qtd.</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${tableRowsHtml}
+              <tr class="bg-slate-200/90 dark:bg-slate-800 text-slate-900 dark:text-white text-xs font-black">
+                <td colspan="8" class="px-3 py-2 text-left border-r border-slate-300 dark:border-slate-700">Total Geral (${group.title})</td>
+                <td class="px-3 py-2 text-right font-excel text-blue-700 dark:text-blue-300">${monthTotal.toLocaleString('pt-BR')}</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+    `;
+  }).join('');
+
+  container.innerHTML = htmlBlocks;
 }
