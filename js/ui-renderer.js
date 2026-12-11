@@ -1604,6 +1604,7 @@ function renderPlanoCorteMatrix(container) {
       <th class="px-2.5 py-2.5 text-center border-b border-r border-slate-700 whitespace-nowrap" style="width: 105px;">Ordem</th>
       <th class="px-2.5 py-2.5 text-center border-b border-r border-slate-700 bg-blue-950 text-blue-300 whitespace-nowrap" style="width: 105px;">Qtd_Prog.</th>
       <th class="px-3 py-2.5 text-left border-b border-r border-slate-700 whitespace-nowrap" style="width: 145px;">Abastecido</th>
+      <th class="px-2.5 py-2.5 text-center border-b border-r border-slate-700 whitespace-nowrap" style="width: 105px;" title="DATA_ORIGINAL">Entrada / Apoio</th>
       <th class="px-1.5 py-2.5 text-center border-b border-r border-slate-700 whitespace-nowrap" style="width: 64px;" title="Follow M2">F. M2</th>
       <th class="px-1.5 py-2.5 text-center border-b border-r border-slate-700 whitespace-nowrap" style="width: 64px;" title="Follow Par">F. Par</th>
       <th class="px-1.5 py-2.5 text-center border-b border-r border-slate-700 whitespace-nowrap" style="width: 64px;" title="Follow Und">F. Und</th>
@@ -1655,6 +1656,7 @@ function renderPlanoCorteMatrix(container) {
           <td class="px-2 py-1.5 text-center border-b border-r border-slate-200 dark:border-slate-800 whitespace-nowrap">${getOrdemBadgeHtml(r.ordem, r.abastecido)}</td>
           <td class="px-2.5 py-1.5 text-center font-black font-excel text-slate-900 dark:text-white border-b border-r border-slate-200 dark:border-slate-800 bg-blue-50/30 dark:bg-blue-950/15 whitespace-nowrap">${r.qtdProgramada.toLocaleString('pt-BR')}</td>
           <td class="px-3 py-1.5 text-left border-b border-r border-slate-200 dark:border-slate-800 whitespace-nowrap">${getAbastecidoBadgeHtml(r.abastecido)}</td>
+          <td class="px-2.5 py-1.5 text-center font-excel font-bold text-slate-800 dark:text-slate-200 border-b border-r border-slate-200 dark:border-slate-800 whitespace-nowrap">${r.dataOriginal || '---'}</td>
           <td class="px-1.5 py-1.5 text-center border-b border-r border-slate-200 dark:border-slate-800">${renderFollowSquareHtml(r.followM2)}</td>
           <td class="px-1.5 py-1.5 text-center border-b border-r border-slate-200 dark:border-slate-800">${renderFollowSquareHtml(r.followPar)}</td>
           <td class="px-1.5 py-1.5 text-center border-b border-r border-slate-200 dark:border-slate-800">${renderFollowSquareHtml(r.followUnd)}</td>
@@ -1669,7 +1671,7 @@ function renderPlanoCorteMatrix(container) {
         <td colspan="2" class="sticky-col-1 bg-slate-200 dark:bg-slate-800 px-3 py-1.5 border-b border-r border-slate-300 dark:border-slate-700">Subtotal ${apoioKey} (${rows.length} OPs)</td>
         <td colspan="18" class="px-2 py-1.5 border-b border-r border-slate-300 dark:border-slate-700"></td>
         <td class="px-2.5 py-1.5 text-center font-excel text-blue-700 dark:text-blue-300 border-b border-r border-slate-300 dark:border-slate-700">${groupTotalQtd.toLocaleString('pt-BR')}</td>
-        <td colspan="6" class="px-3 py-1.5 border-b border-slate-300 dark:border-slate-700"></td>
+        <td colspan="7" class="px-3 py-1.5 border-b border-slate-300 dark:border-slate-700"></td>
       </tr>
     `;
   });
@@ -1685,7 +1687,7 @@ function renderPlanoCorteMatrix(container) {
               <td colspan="2" class="sticky-col-1 bg-slate-900 px-3 py-2 border-r border-slate-700">TOTAL GERAL (${dataPlanoCorte.length} OPs)</td>
               <td colspan="18" class="px-2 py-2 border-r border-slate-700"></td>
               <td class="px-2.5 py-2 text-center font-excel text-blue-400 border-r border-slate-700">${grandTotalQtd.toLocaleString('pt-BR')}</td>
-              <td colspan="6" class="px-3 py-2"></td>
+              <td colspan="7" class="px-3 py-2"></td>
             </tr>
           </tbody>
         </table>
@@ -1740,7 +1742,7 @@ function renderTabPlanoCorteCards() {
       </div>
 
       <div class="flex items-center justify-between text-[10px] text-slate-500 dark:text-slate-400 pt-2 border-t border-slate-100 dark:border-slate-800/80 font-excel">
-        <span>Sem. Original: <strong>${r.semanaOriginal}</strong></span>
+        <span>Entrada / Apoio: <strong>${r.dataOriginal || '---'}</strong></span>
         <div class="flex items-center space-x-1">
           ${renderFollowSquareHtml(r.followM2)}
           ${renderFollowSquareHtml(r.followPar)}
@@ -1848,6 +1850,10 @@ function openPlanoCorteOpSidebar(rawIndex) {
         <div class="pt-2 flex items-center justify-between border-t border-slate-200 dark:border-slate-800/80">
           <span class="text-[10px] uppercase font-bold text-slate-400">Abastecido:</span>
           ${getAbastecidoBadgeHtml(abastecido)}
+        </div>
+        <div class="flex items-center justify-between text-[11px]">
+          <span class="text-[10px] uppercase font-bold text-slate-400">Entrada / Apoio:</span>
+          <span class="font-excel font-bold text-slate-800 dark:text-slate-200">${extractItemDate(item, 'planoCorte') || getStrictCleanDate(item.DATA_ORIGINAL) || '---'}</span>
         </div>
       </div>
 
@@ -2448,10 +2454,13 @@ function saveProgramacaoCellEdit(encodedRowKey, field, rawVal) {
 
   if (!programacaoUserOverrides[rowKey]) programacaoUserOverrides[rowKey] = {};
 
-  if (field === 'metaApoio' || field === 'metaSer' || field === 'metaFreq') {
-    const numVal = parseNumericValue(rawVal);
-    entry[field] = numVal;
-    programacaoUserOverrides[rowKey][field] = numVal;
+  const numericFields = ['metaApoio', 'metaSer', 'metaFreq', 'pessoas', 'freq', 'pessSer', 'pessFreq', 'pessFuse'];
+  if (numericFields.includes(field)) {
+    const cleanNumStr = String(rawVal || '').trim().replace(',', '.');
+    const numVal = Number(cleanNumStr);
+    const finalNum = !isNaN(numVal) && numVal >= 0 ? numVal : 0;
+    entry[field] = finalNum;
+    programacaoUserOverrides[rowKey][field] = finalNum;
   } else {
     const cleanStr = String(rawVal || '').trim().toUpperCase();
     entry[field] = cleanStr;
@@ -2494,8 +2503,32 @@ function startProgramacaoCellEdit(tdEl, encodedRowKey, field, isNumeric) {
     return;
   }
 
+  if (field === 'familia') {
+    const sel = document.createElement('select');
+    sel.className = 'w-full h-6 px-1 text-[10.5px] font-black text-center bg-white dark:bg-slate-900 text-slate-900 dark:text-white border-2 border-blue-600 rounded focus:outline-none';
+    const baseOpts = ['ENSACADO', 'MONTADO', 'STRING', 'ENSACADO / STRING'];
+    if (currentVal && !baseOpts.includes(currentVal.toUpperCase())) baseOpts.unshift(currentVal.toUpperCase());
+    baseOpts.forEach(optVal => {
+      const opt = document.createElement('option');
+      opt.value = optVal;
+      opt.textContent = optVal;
+      if (currentVal.toUpperCase() === optVal) opt.selected = true;
+      sel.appendChild(opt);
+    });
+    const commit = () => saveProgramacaoCellEdit(encodedRowKey, field, sel.value);
+    sel.addEventListener('change', commit);
+    sel.addEventListener('blur', commit);
+    sel.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') renderTabProgramacao();
+    });
+    tdEl.appendChild(sel);
+    sel.focus();
+    return;
+  }
+
   const input = document.createElement('input');
   input.type = isNumeric ? 'number' : 'text';
+  input.step = 'any';
   input.value = currentVal === '#N/A' ? '' : currentVal;
   input.className = 'w-full h-6 px-1 text-[11px] font-excel font-black text-center bg-white dark:bg-slate-900 text-slate-900 dark:text-white border-2 border-blue-600 rounded focus:outline-none';
 
@@ -2590,13 +2623,228 @@ function moveProgramacaoRowStep(encodedRowKey, direction) {
   renderTabProgramacao();
 }
 
+function getProgramacaoSummaryCell(scope, field, weekKey, defaultVal) {
+  const k = `${scope}|||${field}|||${weekKey}`;
+  if (programacaoSummaryParams && programacaoSummaryParams[k] !== undefined && programacaoSummaryParams[k] !== '') {
+    return Number(programacaoSummaryParams[k]);
+  }
+  const allK = `${scope}|||${field}|||ALL`;
+  if (programacaoSummaryParams && programacaoSummaryParams[allK] !== undefined && programacaoSummaryParams[allK] !== '') {
+    return Number(programacaoSummaryParams[allK]);
+  }
+  return defaultVal;
+}
+
+function saveProgramacaoSummaryEdit(scope, field, weekKey, rawVal) {
+  const k = `${scope}|||${field}|||${weekKey}`;
+  const cleanStr = String(rawVal || '').trim();
+  if (cleanStr === '') {
+    delete programacaoSummaryParams[k];
+  } else {
+    const normalized = (cleanStr.includes(',') && cleanStr.includes('.'))
+      ? cleanStr.replace(/\./g, '').replace(',', '.')
+      : cleanStr.replace(',', '.');
+    const num = Number(normalized);
+    programacaoSummaryParams[k] = !isNaN(num) && num >= 0 ? num : 0;
+  }
+  try {
+    localStorage.setItem(PROGRAMACAO_SUMMARY_KEY, JSON.stringify(programacaoSummaryParams));
+  } catch (e) {}
+  renderTabProgramacao();
+}
+
+function startProgramacaoSummaryEdit(tdEl, scope, field, weekKey, currentVal) {
+  if (!tdEl || tdEl.querySelector('input')) return;
+  tdEl.innerHTML = '';
+  const input = document.createElement('input');
+  input.type = 'number';
+  input.step = 'any';
+  input.value = currentVal > 0 ? currentVal : '';
+  input.className = 'w-full h-5 px-1 text-[10.5px] font-excel font-black text-center bg-white dark:bg-slate-900 text-slate-900 dark:text-white border-2 border-blue-600 rounded focus:outline-none';
+
+  let committed = false;
+  const commit = () => {
+    if (committed) return;
+    committed = true;
+    saveProgramacaoSummaryEdit(scope, field, weekKey, input.value);
+  };
+
+  input.addEventListener('blur', commit);
+  input.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      commit();
+    } else if (e.key === 'Escape') {
+      committed = true;
+      renderTabProgramacao();
+    }
+  });
+
+  tdEl.appendChild(input);
+  input.focus();
+  input.select();
+}
+
+function resetProgramacaoAutoSettings() {
+  programacaoSummaryParams = {};
+  try {
+    localStorage.removeItem(PROGRAMACAO_SUMMARY_KEY);
+  } catch (e) {}
+  renderTabProgramacao();
+}
+
+function applyBulkProgramacaoMetaCap(event) {
+  if (event) event.preventDefault();
+  const scope = document.getElementById('bulkScopeSelect')?.value || 'UMBRO';
+  const weekKey = document.getElementById('bulkWeekSelect')?.value || 'ALL';
+  const metaValRaw = document.getElementById('bulkMetaInput')?.value;
+  const capValRaw = document.getElementById('bulkCapInput')?.value;
+  const diasValRaw = document.getElementById('bulkDiasInput')?.value;
+
+  if (metaValRaw !== undefined && String(metaValRaw).trim() !== '') {
+    const numMeta = Number(String(metaValRaw).replace(',', '.'));
+    if (!isNaN(numMeta) && numMeta >= 0) {
+      if (weekKey === 'ALL') {
+        programacaoWeeksList.forEach(w => {
+          programacaoSummaryParams[`${scope}|||metaDia|||${w.weekKey}`] = numMeta;
+        });
+      } else {
+        programacaoSummaryParams[`${scope}|||metaDia|||${weekKey}`] = numMeta;
+      }
+    }
+  }
+
+  if (diasValRaw !== undefined && String(diasValRaw).trim() !== '') {
+    const numDias = Number(String(diasValRaw).replace(',', '.'));
+    if (!isNaN(numDias) && numDias >= 0) {
+      if (weekKey === 'ALL') {
+        programacaoWeeksList.forEach(w => {
+          if (!w.isCompiledAtraso) {
+            programacaoSummaryParams[`GERAL|||diasUteis|||${w.weekKey}`] = numDias;
+          }
+        });
+      } else {
+        programacaoSummaryParams[`GERAL|||diasUteis|||${weekKey}`] = numDias;
+      }
+    }
+  }
+
+  if (capValRaw !== undefined && String(capValRaw).trim() !== '') {
+    const numCap = Number(String(capValRaw).replace(',', '.'));
+    if (!isNaN(numCap) && numCap >= 0) {
+      if (weekKey === 'ALL') {
+        programacaoWeeksList.forEach(w => {
+          if (!w.isCompiledAtraso) {
+            programacaoSummaryParams[`${scope}|||capacidade|||${w.weekKey}`] = numCap;
+          }
+        });
+      } else {
+        programacaoSummaryParams[`${scope}|||capacidade|||${weekKey}`] = numCap;
+      }
+    }
+  }
+
+  try {
+    localStorage.setItem(PROGRAMACAO_SUMMARY_KEY, JSON.stringify(programacaoSummaryParams));
+  } catch (e) {}
+
+  renderTabProgramacao();
+  openProgLevelingDrawer();
+}
+
+function openProgLevelingDrawer() {
+  const drawer = document.getElementById('progLevelingDrawer');
+  const backdrop = document.getElementById('progLevelingBackdrop');
+  const body = document.getElementById('progLevelingDrawerBody');
+  if (!drawer || !body) return;
+
+  const weekOpts = `<option value="ALL">Todas as Semanas</option>` +
+    programacaoWeeksList.map(w => `<option value="${w.weekKey}">${w.monthName} - Semana ${w.weekLabel}${w.isCompiledAtraso ? ' (Atraso)' : ''}</option>`).join('');
+
+  body.innerHTML = `
+    <form onsubmit="applyBulkProgramacaoMetaCap(event)" class="bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-2xl p-3.5 space-y-3">
+      <div class="flex items-center justify-between">
+        <span class="text-[11px] font-black uppercase tracking-wider text-blue-600 dark:text-blue-400">Sobrescrever Meta / Capacidade</span>
+        <button type="button" onclick="resetProgramacaoAutoSettings(); openProgLevelingDrawer();" class="text-[10.5px] font-bold text-rose-600 hover:underline cursor-pointer">
+          ↻ Restaurar Automático
+        </button>
+      </div>
+
+      <div class="grid grid-cols-2 gap-2.5">
+        <div>
+          <label class="text-[10.5px] font-bold text-slate-500 dark:text-slate-400 block mb-1">Marca / Escopo</label>
+          <select id="bulkScopeSelect" class="w-full bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg p-2 font-bold text-slate-900 dark:text-white">
+            <option value="UMBRO">UMBRO</option>
+            <option value="FILA">FILA</option>
+            <option value="ASICS">ASICS</option>
+            <option value="GERAL">TOTAL GERAL</option>
+          </select>
+        </div>
+        <div>
+          <label class="text-[10.5px] font-bold text-slate-500 dark:text-slate-400 block mb-1">Semana</label>
+          <select id="bulkWeekSelect" class="w-full bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg p-2 font-bold text-slate-900 dark:text-white">
+            ${weekOpts}
+          </select>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-3 gap-2">
+        <div>
+          <label class="text-[10px] font-bold text-slate-500 dark:text-slate-400 block mb-1">Meta Dia (prs)</label>
+          <input type="number" id="bulkMetaInput" placeholder="Ex: 3500"
+            class="w-full bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg p-2 font-excel font-bold text-slate-900 dark:text-white">
+        </div>
+        <div>
+          <label class="text-[10px] font-bold text-slate-500 dark:text-slate-400 block mb-1">Dias Úteis</label>
+          <input type="number" step="any" id="bulkDiasInput" placeholder="Ex: 5"
+            class="w-full bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg p-2 font-excel font-bold text-slate-900 dark:text-white">
+        </div>
+        <div>
+          <label class="text-[10px] font-bold text-slate-500 dark:text-slate-400 block mb-1">Capacidade Sem.</label>
+          <input type="number" id="bulkCapInput" placeholder="Ex: 17500"
+            class="w-full bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg p-2 font-excel font-bold text-slate-900 dark:text-white">
+        </div>
+      </div>
+
+      <button type="submit"
+        class="w-full py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-black uppercase tracking-wider text-[11px] cursor-pointer shadow-xs transition">
+        ✓ Aplicar Sobrescrita
+      </button>
+    </form>
+
+    <div class="bg-rose-50/80 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-800/70 rounded-2xl p-3.5 space-y-1.5">
+      <div class="flex items-center space-x-2 text-rose-700 dark:text-rose-300 font-black text-[11px] uppercase">
+        <span class="w-2.5 h-2.5 rounded-full bg-red-600"></span>
+        <span>Regra de Alerta de Nivelamento</span>
+      </div>
+      <p class="text-[11px] text-slate-700 dark:text-slate-300 leading-relaxed">
+        Sempre que o <strong>Saldo Programado</strong> ultrapassar a <strong>Capacidade</strong> da semana ou o <strong>Saldo Acumulado</strong> ficar negativo, a célula fica destacada em <strong>vermelho</strong> com o aviso <strong>"Precisa Nivelar"</strong>.
+      </p>
+    </div>
+  `;
+
+  if (backdrop) backdrop.classList.remove('hidden');
+  setTimeout(() => {
+    drawer.classList.remove('-translate-x-full');
+  }, 10);
+}
+
+function closeProgLevelingDrawer() {
+  const drawer = document.getElementById('progLevelingDrawer');
+  const backdrop = document.getElementById('progLevelingBackdrop');
+  if (drawer) drawer.classList.add('-translate-x-full');
+  setTimeout(() => {
+    if (backdrop) backdrop.classList.add('hidden');
+  }, 300);
+}
+
 function renderTabProgramacao() {
   const container = document.getElementById('cardsFeedContainer');
   container.className = "pb-1";
-  document.getElementById('sectionFeedTitle').textContent = `Programação (${dataProgramacao.length} Modelos) • Duplo clique para editar células | Arraste para mover linhas`;
   document.getElementById('subFilterRetorno')?.classList.add('hidden');
 
   if (dataProgramacao.length === 0) {
+    document.getElementById('sectionFeedTitle').textContent = `Programação (0 Modelos)`;
     container.innerHTML = `<div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-10 text-center text-slate-500 text-xs">Nenhum registro encontrado na Programação para o filtro selecionado.</div>`;
     return;
   }
@@ -2612,7 +2860,6 @@ function renderTabProgramacao() {
     last.weeks.push(w);
   });
 
-  // Paleta organizada e uniforme por Marca
   const getBrandRowTheme = (marca, idx) => {
     const m = String(marca || '').toUpperCase();
     if (m === 'UMBRO') {
@@ -2640,20 +2887,223 @@ function renderTabProgramacao() {
     return n.toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
   };
 
-  // Cabeçalho duplo (removidas as colunas POINT, Tempo Corte, Tempo Cort. Autom., Tempo Apoio e Tempo Serigrafia)
+  // =========================================================================
+  // 1. CÁLCULO AUTOMÁTICO DO NIVELAMENTO POR MARCA E CONSOLIDADO GERAL
+  // =========================================================================
+  const numWeeks = programacaoWeeksList.length;
+  const weekTotals = new Float64Array(numWeeks);
+  const brandWeekTotals = {
+    UMBRO: new Float64Array(numWeeks),
+    FILA: new Float64Array(numWeeks),
+    ASICS: new Float64Array(numWeeks)
+  };
+  let grandTotalAll = 0;
+
+  dataProgramacao.forEach(r => {
+    grandTotalAll += r.totalGeral;
+    const brandUp = String(r.marca || '').toUpperCase();
+    programacaoWeeksList.forEach((w, wIdx) => {
+      const val = r.weeks[w.weekKey] || 0;
+      weekTotals[wIdx] += val;
+      if (brandWeekTotals[brandUp]) {
+        brandWeekTotals[brandUp][wIdx] += val;
+      }
+    });
+  });
+
+  const autoBrandMetaDia = { UMBRO: 0, FILA: 0, ASICS: 0 };
+  ['UMBRO', 'FILA', 'ASICS'].forEach(brand => {
+    const linhasDaMarca = new Map();
+    dataProgramacao.forEach(r => {
+      if (String(r.marca || '').toUpperCase() === brand) {
+        const ln = String(r.linhaNova || '').trim();
+        if (ln && ln !== '---' && ln !== '#N/A') {
+          const metaLinha = Number(r.metaApoio || 900);
+          if (!linhasDaMarca.has(ln) || metaLinha > linhasDaMarca.get(ln)) {
+            linhasDaMarca.set(ln, metaLinha);
+          }
+        }
+      }
+    });
+    let sumMetasLinhas = 0;
+    linhasDaMarca.forEach(v => { sumMetasLinhas += v; });
+    const fallbackAuto = { UMBRO: 3500, FILA: 9500, ASICS: 3000 }[brand];
+    autoBrandMetaDia[brand] = sumMetasLinhas > 0 ? sumMetasLinhas : fallbackAuto;
+  });
+
+  const getAutoWorkdaysForWeek = (w) => {
+    if (w.isCompiledAtraso) return 0;
+    if (w.weekNum === 51 || w.weekNum === 52 || w.weekNum === 1) return 4;
+    if (w.weekNum === 7 || w.weekNum === 8) return 4;
+    return 5;
+  };
+
+  const brandMatrices = {};
+  ['UMBRO', 'FILA', 'ASICS'].forEach(brand => {
+    const metaDiaArr = new Float64Array(numWeeks);
+    const diasUteisArr = new Float64Array(numWeeks);
+    const capArr = new Float64Array(numWeeks);
+    const progArr = brandWeekTotals[brand];
+    const mediaPondArr = new Float64Array(numWeeks);
+    const saldoArr = new Float64Array(numWeeks);
+    const saldoDiasArr = new Float64Array(numWeeks);
+    const unLeveledFlags = new Array(numWeeks).fill(false);
+
+    let sumMetaDia = 0;
+    let sumCap = 0;
+    let sumProg = 0;
+    let totalDiasFuturos = 0;
+    let runningSaldo = 0;
+
+    programacaoWeeksList.forEach((w, i) => {
+      const defMeta = autoBrandMetaDia[brand];
+      const metaDia = getProgramacaoSummaryCell(brand, 'metaDia', w.weekKey, defMeta);
+      const defDias = getAutoWorkdaysForWeek(w);
+      const diasUteis = getProgramacaoSummaryCell('GERAL', 'diasUteis', w.weekKey, defDias);
+      const defaultCap = diasUteis > 0 ? (metaDia * diasUteis) : 0;
+      const cap = getProgramacaoSummaryCell(brand, 'capacidade', w.weekKey, defaultCap);
+
+      metaDiaArr[i] = metaDia;
+      diasUteisArr[i] = diasUteis;
+      capArr[i] = cap;
+
+      sumMetaDia += metaDia;
+      sumCap += cap;
+      sumProg += progArr[i];
+      if (diasUteis > 0) totalDiasFuturos += diasUteis;
+
+      runningSaldo = runningSaldo + cap - progArr[i];
+      saldoArr[i] = runningSaldo;
+      saldoDiasArr[i] = metaDia > 0 ? (runningSaldo / metaDia) : 0;
+
+      if (runningSaldo < 0 || (progArr[i] > cap && progArr[i] > 0)) {
+        unLeveledFlags[i] = true;
+      }
+    });
+
+    let backlogAcum = 0;
+    for (let i = 0; i < numWeeks; i++) {
+      if (diasUteisArr[i] <= 0) {
+        backlogAcum += progArr[i];
+        mediaPondArr[i] = 0;
+      } else {
+        let remDays = 0;
+        for (let j = i; j < numWeeks; j++) {
+          if (diasUteisArr[j] > 0) remDays += diasUteisArr[j];
+        }
+        mediaPondArr[i] = remDays > 0 ? ((progArr[i] + backlogAcum) / remDays) : 0;
+      }
+    }
+
+    const totalMediaPond = totalDiasFuturos > 0 ? (sumProg / totalDiasFuturos) : 0;
+    const totalSaldoFinal = saldoArr[numWeeks - 1] || 0;
+    const lastMetaDia = metaDiaArr[numWeeks - 1] || autoBrandMetaDia[brand];
+    const totalSaldoDiasFinal = lastMetaDia > 0 ? (totalSaldoFinal / lastMetaDia) : 0;
+
+    brandMatrices[brand] = {
+      metaDiaArr,
+      diasUteisArr,
+      capArr,
+      progArr,
+      mediaPondArr,
+      saldoArr,
+      saldoDiasArr,
+      unLeveledFlags,
+      sumMetaDia,
+      sumCap,
+      sumProg,
+      totalMediaPond,
+      totalSaldoFinal,
+      totalSaldoDiasFinal
+    };
+  });
+
+  // Bloco Consolidado Geral
+  const genDiasUteisArr = new Float64Array(numWeeks);
+  const genMediaSimplesArr = new Float64Array(numWeeks);
+  const genMediaPondArr = new Float64Array(numWeeks);
+  const genMetaArr = new Float64Array(numWeeks);
+  const genCapArr = new Float64Array(numWeeks);
+  const genSaldoArr = new Float64Array(numWeeks);
+  const genSaldoDiasArr = new Float64Array(numWeeks);
+  const genUnLeveledFlags = new Array(numWeeks).fill(false);
+
+  let genTotalDias = 0;
+  let genSumMeta = 0;
+  let genSumCap = 0;
+  let genRunningSaldo = 0;
+
+  const activeBrandsForSum = (programacaoBrandFilter && programacaoBrandFilter !== 'TODAS')
+    ? [programacaoBrandFilter]
+    : ['UMBRO', 'FILA', 'ASICS'];
+
+  programacaoWeeksList.forEach((w, i) => {
+    const dias = getProgramacaoSummaryCell('GERAL', 'diasUteis', w.weekKey, getAutoWorkdaysForWeek(w));
+    genDiasUteisArr[i] = dias;
+    if (dias > 0) genTotalDias += dias;
+
+    const sumBrandMetas = activeBrandsForSum.reduce((acc, b) => acc + (brandMatrices[b]?.metaDiaArr[i] || 0), 0);
+    const meta = getProgramacaoSummaryCell('GERAL', 'metaDia', w.weekKey, sumBrandMetas);
+    genMetaArr[i] = meta;
+    genSumMeta += meta;
+
+    const sumBrandCaps = activeBrandsForSum.reduce((acc, b) => acc + (brandMatrices[b]?.capArr[i] || 0), 0);
+    const cap = getProgramacaoSummaryCell('GERAL', 'capacidade', w.weekKey, (dias > 0 ? sumBrandCaps : 0));
+    genCapArr[i] = cap;
+    genSumCap += cap;
+
+    genMediaSimplesArr[i] = dias > 0 ? Math.round(weekTotals[i] / dias) : 0;
+
+    genRunningSaldo = genRunningSaldo + cap - weekTotals[i];
+    genSaldoArr[i] = genRunningSaldo;
+    genSaldoDiasArr[i] = meta > 0 ? (genRunningSaldo / meta) : 0;
+
+    if (genRunningSaldo < 0 || (weekTotals[i] > cap && weekTotals[i] > 0)) {
+      genUnLeveledFlags[i] = true;
+    }
+  });
+
+  let genBacklogAcum = 0;
+  for (let i = 0; i < numWeeks; i++) {
+    if (genDiasUteisArr[i] <= 0) {
+      genBacklogAcum += weekTotals[i];
+      genMediaPondArr[i] = 0;
+    } else {
+      let remDays = 0;
+      for (let j = i; j < numWeeks; j++) {
+        if (genDiasUteisArr[j] > 0) remDays += genDiasUteisArr[j];
+      }
+      genMediaPondArr[i] = remDays > 0 ? Math.round((weekTotals[i] + genBacklogAcum) / remDays) : 0;
+    }
+  }
+
+  const genTotalMediaSimples = genTotalDias > 0 ? Math.round(grandTotalAll / genTotalDias) : 0;
+  const genTotalMediaPond = genTotalDias > 0 ? Math.round(grandTotalAll / genTotalDias) : 0;
+  const genTotalSaldoFinal = genSaldoArr[numWeeks - 1] || 0;
+  const genLastMeta = genMetaArr[numWeeks - 1] || 16000;
+  const genTotalSaldoDiasFinal = genLastMeta > 0 ? (genTotalSaldoFinal / genLastMeta) : 0;
+
+  const unLeveledWeeksCount = genUnLeveledFlags.filter(Boolean).length;
+  document.getElementById('sectionFeedTitle').textContent = unLeveledWeeksCount > 0
+    ? `Programação (${dataProgramacao.length} Modelos) • ⚠️ ${unLeveledWeeksCount} semana(s) precisam de nivelamento`
+    : `Programação (${dataProgramacao.length} Modelos) • ✓ Nivelamento OK`;
+
+  // =========================================================================
+  // 2. CABEÇALHO DA TABELA SUPERIOR (SEM A COLUNA NIVELAR — MARCA + CABEDAL + DADOS)
+  // =========================================================================
   const thRow1 = `
     <tr class="bg-slate-900 text-white text-[10px] uppercase tracking-wider">
       <th rowspan="2" class="sticky-col-1 bg-slate-900 px-2 py-2 text-center border-b border-r border-slate-700" style="width: 96px; min-width: 96px;">MARCA</th>
       <th rowspan="2" class="sticky-col-2 bg-slate-900 px-3 py-2 text-left border-b border-r border-slate-700" style="width: 215px; min-width: 215px;">Cabedal</th>
-      <th rowspan="2" class="px-2 py-2 text-center border-b border-r border-slate-700 leading-tight" style="width: 66px;" title="Clique ou duplo clique para editar">META<br>APOIO ✎</th>
-      <th rowspan="2" class="px-2 py-2 text-center border-b border-r border-slate-700 leading-tight" style="width: 62px;" title="Clique ou duplo clique para editar">META<br>SER. ✎</th>
-      <th rowspan="2" class="px-2 py-2 text-center border-b border-r border-slate-700 leading-tight" style="width: 62px;" title="Clique ou duplo clique para editar">META<br>FREQ. ✎</th>
-      <th rowspan="2" class="px-2 py-2 text-center border-b border-r border-slate-700" style="width: 66px;">PESSOAS</th>
-      <th rowspan="2" class="px-2 py-2 text-center border-b border-r border-slate-700" style="width: 48px;">FREQ</th>
-      <th rowspan="2" class="px-2 py-2 text-center border-b border-r border-slate-700 leading-tight" style="width: 52px;">PESS.<br>SER.</th>
-      <th rowspan="2" class="px-2 py-2 text-center border-b border-r border-slate-700 leading-tight" style="width: 54px;">PESS.<br>FREQ.</th>
-      <th rowspan="2" class="px-2 py-2 text-center border-b border-r border-slate-700 leading-tight" style="width: 52px;">PESS.<br>FUSE</th>
-      <th rowspan="2" class="px-2.5 py-2 text-center border-b border-r border-slate-700" style="width: 105px;">Família</th>
+      <th rowspan="2" class="px-2 py-2 text-center border-b border-r border-slate-700 leading-tight" style="width: 66px;" title="Clique para editar">META<br>APOIO ✎</th>
+      <th rowspan="2" class="px-2 py-2 text-center border-b border-r border-slate-700 leading-tight" style="width: 62px;" title="Clique para editar">META<br>SER. ✎</th>
+      <th rowspan="2" class="px-2 py-2 text-center border-b border-r border-slate-700 leading-tight" style="width: 62px;" title="Clique para editar">META<br>FREQ. ✎</th>
+      <th rowspan="2" class="px-2 py-2 text-center border-b border-r border-slate-700" style="width: 66px;" title="Clique para editar">PESSOAS ✎</th>
+      <th rowspan="2" class="px-2 py-2 text-center border-b border-r border-slate-700" style="width: 52px;" title="Clique para editar">FREQ ✎</th>
+      <th rowspan="2" class="px-2 py-2 text-center border-b border-r border-slate-700 leading-tight" style="width: 56px;" title="Clique para editar">PESS.<br>SER. ✎</th>
+      <th rowspan="2" class="px-2 py-2 text-center border-b border-r border-slate-700 leading-tight" style="width: 56px;" title="Clique para editar">PESS.<br>FREQ. ✎</th>
+      <th rowspan="2" class="px-2 py-2 text-center border-b border-r border-slate-700 leading-tight" style="width: 56px;" title="Clique para editar">PESS.<br>FUSE ✎</th>
+      <th rowspan="2" class="px-2.5 py-2 text-center border-b border-r border-slate-700" style="width: 115px;" title="Clique para editar">Família ✎</th>
       <th rowspan="2" class="px-2 py-2 text-center border-b border-r border-slate-700" style="width: 54px;" title="Clique para editar">FUSE ✎</th>
       <th rowspan="2" class="px-2 py-2 text-center border-b border-r border-slate-700" style="width: 54px;" title="Clique para editar">Freq. ✎</th>
       <th rowspan="2" class="px-2 py-2 text-center border-b border-r border-slate-700 leading-tight" style="width: 74px;" title="Clique para editar Linha Nova">Linha<br>Nova ✎</th>
@@ -2669,7 +3119,7 @@ function renderTabProgramacao() {
   const thRow2 = `
     <tr class="bg-red-600 text-white text-[10.5px] font-black">
       ${programacaoWeeksList.map(w => w.isCompiledAtraso ? `
-        <th class="px-2 py-1 text-center border-b border-r border-amber-700 bg-amber-500 text-slate-950 font-excel font-black" style="width: 62px;" title="${w.monthName} - Semana ${w.weekLabel} (Compilado das semanas em atraso)">
+        <th class="px-2 py-1 text-center border-b border-r border-amber-700 bg-amber-500 text-slate-950 font-excel font-black" style="width: 62px;" title="${w.monthName} - Semana ${w.weekLabel} (Atraso)">
           ${w.weekLabel}
         </th>
       ` : `
@@ -2680,17 +3130,15 @@ function renderTabProgramacao() {
     </tr>
   `;
 
-  const weekTotals = new Float64Array(programacaoWeeksList.length);
-  let grandTotalAll = 0;
-
+  // =========================================================================
+  // 3. LINHAS DE MODELOS (14 COLUNAS FIXAS + SEMANAS + GERAL)
+  // =========================================================================
   const tbody = dataProgramacao.map((r, idx) => {
     const theme = getBrandRowTheme(r.marca, idx);
-    grandTotalAll += r.totalGeral;
     const encKey = encodeURIComponent(r.rowKey);
 
-    const weekCells = programacaoWeeksList.map((w, wIdx) => {
+    const weekCells = programacaoWeeksList.map((w) => {
       const val = r.weeks[w.weekKey] || 0;
-      weekTotals[wIdx] += val;
       if (val > 0) {
         return `<td onclick="openProgramacaoWeekSidebar('${encodeURIComponent(r.linhaNova)}', '${encodeURIComponent(r.cabedal)}', '${w.weekKey}', '${w.weekLabel}', '${w.monthName}')"
           title="Clique para ver OPs (${w.monthName} - Sem. ${w.weekLabel})"
@@ -2727,12 +3175,18 @@ function renderTabProgramacao() {
           class="px-2 py-1.5 text-center font-excel font-bold border-b border-r border-slate-400/50 dark:border-slate-700 ${editableCellClass}">${Number(r.metaSer || 0).toLocaleString('pt-BR')}</td>
         <td onclick="startProgramacaoCellEdit(this, '${encKey}', 'metaFreq', true)" title="Clique para editar META FREQ."
           class="px-2 py-1.5 text-center font-excel font-bold border-b border-r border-slate-400/50 dark:border-slate-700 ${editableCellClass}">${Number(r.metaFreq || 0).toLocaleString('pt-BR')}</td>
-        <td class="px-2 py-1.5 text-center font-excel font-bold border-b border-r border-slate-400/50 dark:border-slate-700">${fmtOne(r.pessoas)}</td>
-        <td class="px-2 py-1.5 text-center font-excel font-bold border-b border-r border-slate-400/50 dark:border-slate-700">${r.freq || 0}</td>
-        <td class="px-2 py-1.5 text-center font-excel border-b border-r border-slate-400/50 dark:border-slate-700">${fmtOne(r.pessSer)}</td>
-        <td class="px-2 py-1.5 text-center font-excel border-b border-r border-slate-400/50 dark:border-slate-700">${fmtOne(r.pessFreq)}</td>
-        <td class="px-2 py-1.5 text-center font-excel border-b border-r border-slate-400/50 dark:border-slate-700">${fmtOne(r.pessFuse)}</td>
-        <td class="px-2.5 py-1.5 text-center font-bold border-b border-r border-slate-400/50 dark:border-slate-700 whitespace-nowrap">${r.familia}</td>
+        <td onclick="startProgramacaoCellEdit(this, '${encKey}', 'pessoas', true)" title="Clique para editar PESSOAS"
+          class="px-2 py-1.5 text-center font-excel font-bold border-b border-r border-slate-400/50 dark:border-slate-700 ${editableCellClass}">${fmtOne(r.pessoas)}</td>
+        <td onclick="startProgramacaoCellEdit(this, '${encKey}', 'freq', true)" title="Clique para editar FREQ"
+          class="px-2 py-1.5 text-center font-excel font-bold border-b border-r border-slate-400/50 dark:border-slate-700 ${editableCellClass}">${r.freq || 0}</td>
+        <td onclick="startProgramacaoCellEdit(this, '${encKey}', 'pessSer', true)" title="Clique para editar PESS. SER."
+          class="px-2 py-1.5 text-center font-excel border-b border-r border-slate-400/50 dark:border-slate-700 ${editableCellClass}">${fmtOne(r.pessSer)}</td>
+        <td onclick="startProgramacaoCellEdit(this, '${encKey}', 'pessFreq', true)" title="Clique para editar PESS. FREQ."
+          class="px-2 py-1.5 text-center font-excel border-b border-r border-slate-400/50 dark:border-slate-700 ${editableCellClass}">${fmtOne(r.pessFreq)}</td>
+        <td onclick="startProgramacaoCellEdit(this, '${encKey}', 'pessFuse', true)" title="Clique para editar PESS. FUSE"
+          class="px-2 py-1.5 text-center font-excel border-b border-r border-slate-400/50 dark:border-slate-700 ${editableCellClass}">${fmtOne(r.pessFuse)}</td>
+        <td onclick="startProgramacaoCellEdit(this, '${encKey}', 'familia', false)" title="Clique para editar Família"
+          class="px-2.5 py-1.5 text-center font-bold border-b border-r border-slate-400/50 dark:border-slate-700 whitespace-nowrap ${editableCellClass}">${r.familia}</td>
         <td onclick="startProgramacaoCellEdit(this, '${encKey}', 'fuse', false)" title="Clique para editar FUSE"
           class="px-2 py-1.5 text-center font-bold border-b border-r border-slate-400/50 dark:border-slate-700 ${editableCellClass}">${r.fuse || '-'}</td>
         <td onclick="startProgramacaoCellEdit(this, '${encKey}', 'freqFlag', false)" title="Clique para editar Freq."
@@ -2745,11 +3199,255 @@ function renderTabProgramacao() {
     `;
   }).join('');
 
-  const grandWeekCells = programacaoWeeksList.map((_, i) => `
-    <td class="px-2 py-2 text-center font-black font-excel border-r border-slate-700">
-      ${weekTotals[i] > 0 ? weekTotals[i].toLocaleString('pt-BR') : ''}
-    </td>
-  `).join('');
+  // =========================================================================
+  // 4. QUADROS INFERIORES DE NIVELAMENTO COM A COLUNA "NIVELAR META / CAP." AO LADO ESQUERDO DOS RÓTULOS (Total Geral, Dias Úteis, Meta dia, etc.)
+  // =========================================================================
+  const fmtSaldoDias = (v) => v.toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+  const saldoColorClass = (v) => v < 0
+    ? 'bg-red-600 text-white font-black'
+    : 'bg-blue-600 text-white font-black';
+
+  const buildGeneralSummaryRowsHtml = () => {
+    const autoControlBox = `
+      <td colspan="2" rowspan="8" class="sticky-col-1 bg-slate-900 text-white p-3 border-r border-b-2 border-slate-700 align-middle text-left">
+        <div class="space-y-2">
+          <div class="flex items-center space-x-1.5">
+            <span class="w-2 h-2 rounded-full ${unLeveledWeeksCount > 0 ? 'bg-red-500 animate-ping' : 'bg-emerald-400'}"></span>
+            <span class="text-[10px] font-black uppercase tracking-wider ${unLeveledWeeksCount > 0 ? 'text-red-400' : 'text-emerald-300'}">
+              ${unLeveledWeeksCount > 0 ? 'Precisa de Nivelamento' : 'Nivelamento Automático'}
+            </span>
+          </div>
+          <p class="text-[10px] text-slate-300 leading-snug whitespace-normal">
+            UMBRO: <strong>${autoBrandMetaDia.UMBRO.toLocaleString('pt-BR')}</strong> • FILA: <strong>${autoBrandMetaDia.FILA.toLocaleString('pt-BR')}</strong> • ASICS: <strong>${autoBrandMetaDia.ASICS.toLocaleString('pt-BR')}</strong> prs/d
+          </p>
+          <div class="flex flex-col gap-1.5">
+            <button type="button" onclick="openProgLevelingDrawer()"
+              class="w-full px-2.5 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-[10px] uppercase tracking-wide cursor-pointer transition shadow-xs">
+              ✎ Adicionar / Sobrescrever Meta
+            </button>
+            <button type="button" onclick="resetProgramacaoAutoSettings()"
+              class="w-full px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold text-[9.5px] uppercase tracking-wide cursor-pointer transition">
+              ↻ Restaurar Automático
+            </button>
+          </div>
+        </div>
+      </td>
+    `;
+
+    // Coluna "NIVELAR META / CAP." adicionada no lado esquerdo dos rótulos do quadro inferior (Imagem 2)
+    const generalNivelarColTd = `
+      <td colspan="2" rowspan="8" class="bg-slate-950 text-white px-2 py-2 text-center border-l-2 border-r border-b-2 border-slate-700 align-middle">
+        <div class="flex flex-col items-center justify-center space-y-2">
+          <div class="text-[9.5px] font-black uppercase tracking-wider leading-tight">
+            NIVELAR<br><span class="text-amber-400 text-[8.5px]">META / CAP.</span>
+          </div>
+          <button type="button" onclick="openProgLevelingDrawer()" title="Adicionar ou sobrescrever Meta e Capacidade"
+            class="w-full px-2 py-1.5 rounded ${unLeveledWeeksCount > 0 ? 'bg-red-600 hover:bg-red-500 text-white' : 'bg-slate-800 hover:bg-blue-600 text-slate-100'} text-[9px] font-black uppercase tracking-tight cursor-pointer transition shadow-xs">
+            ${unLeveledWeeksCount > 0 ? '⚠ Nivelar' : '✎ Meta/Cap'}
+          </button>
+        </div>
+      </td>
+    `;
+
+    const labelCell = (txt, extraCls = '', isFirst = false) => `
+      ${isFirst ? autoControlBox : ''}
+      <td colspan="8" class="px-2 py-1 border-b border-r border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-950/40"></td>
+      ${isFirst ? generalNivelarColTd : ''}
+      <td colspan="2" class="px-3 py-1 text-left font-bold border-b border-r border-slate-300 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 text-slate-900 dark:text-white whitespace-nowrap ${extraCls}">${txt}</td>
+    `;
+
+    const rowTotalGeral = `
+      <tr class="text-[11px] bg-slate-100 dark:bg-slate-800/90 font-black text-slate-900 dark:text-white">
+        ${labelCell('Total Geral', 'font-black', true)}
+        ${programacaoWeeksList.map((w, i) => `<td class="px-2 py-1 text-center font-excel border-b border-r border-slate-300 dark:border-slate-700">${weekTotals[i] > 0 ? Math.round(weekTotals[i]).toLocaleString('pt-BR') : ''}</td>`).join('')}
+        <td class="px-3 py-1 text-right font-excel border-b border-slate-300 dark:border-slate-700 bg-slate-200 dark:bg-slate-800">${Math.round(grandTotalAll).toLocaleString('pt-BR')}</td>
+      </tr>
+    `;
+
+    const rowDiasUteis = `
+      <tr class="text-[11px] bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-200">
+        ${labelCell('Dias Úteis')}
+        ${programacaoWeeksList.map((w, i) => `<td onclick="startProgramacaoSummaryEdit(this, 'GERAL', 'diasUteis', '${w.weekKey}', ${genDiasUteisArr[i]})" title="Clique para editar Dias Úteis" class="px-2 py-1 text-center font-excel font-bold border-b border-r border-slate-200 dark:border-slate-800 cursor-pointer hover:ring-2 hover:ring-blue-500">${genDiasUteisArr[i] > 0 ? genDiasUteisArr[i] : ''}</td>`).join('')}
+        <td class="px-3 py-1 text-right font-excel font-bold border-b border-slate-200 dark:border-slate-800">${fmtOne(genTotalDias)}</td>
+      </tr>
+    `;
+
+    const rowMediaSimples = `
+      <tr class="text-[11px] bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-200">
+        ${labelCell('Média Simples')}
+        ${programacaoWeeksList.map((w, i) => `<td class="px-2 py-1 text-center font-excel font-bold border-b border-r border-slate-200 dark:border-slate-800">${genMediaSimplesArr[i] > 0 ? genMediaSimplesArr[i].toLocaleString('pt-BR') : ''}</td>`).join('')}
+        <td class="px-3 py-1 text-right font-excel font-bold border-b border-slate-200 dark:border-slate-800">${genTotalMediaSimples.toLocaleString('pt-BR')}</td>
+      </tr>
+    `;
+
+    const rowMediaPonderada = `
+      <tr class="text-[11px] bg-slate-200/90 dark:bg-slate-700/80 text-slate-950 dark:text-white font-extrabold">
+        ${labelCell('Média Ponderada', 'bg-slate-200 dark:bg-slate-700')}
+        ${programacaoWeeksList.map((w, i) => `<td class="px-2 py-1 text-center font-excel border-b border-r border-slate-300 dark:border-slate-600">${genMediaPondArr[i] > 0 ? genMediaPondArr[i].toLocaleString('pt-BR') : ''}</td>`).join('')}
+        <td class="px-3 py-1 text-right font-excel border-b border-slate-300 dark:border-slate-600">${genTotalMediaPond.toLocaleString('pt-BR')}</td>
+      </tr>
+    `;
+
+    const rowMeta = `
+      <tr class="text-[11px] bg-white dark:bg-slate-900 text-slate-900 dark:text-white font-bold">
+        ${labelCell('Meta')}
+        ${programacaoWeeksList.map((w, i) => `<td onclick="startProgramacaoSummaryEdit(this, 'GERAL', 'metaDia', '${w.weekKey}', ${genMetaArr[i]})" title="Clique para editar Meta diária" class="px-2 py-1 text-center font-excel border-b border-r border-slate-200 dark:border-slate-800 cursor-pointer hover:ring-2 hover:ring-blue-500">${genMetaArr[i] > 0 ? Math.round(genMetaArr[i]).toLocaleString('pt-BR') : ''}</td>`).join('')}
+        <td class="px-3 py-1 text-right font-excel font-black border-b border-slate-200 dark:border-slate-800">${Math.round(genSumMeta).toLocaleString('pt-BR')}</td>
+      </tr>
+    `;
+
+    const rowCapacidade = `
+      <tr class="text-[11px] bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-200 font-semibold">
+        ${labelCell('Capacidade')}
+        ${programacaoWeeksList.map((w, i) => `<td onclick="startProgramacaoSummaryEdit(this, 'GERAL', 'capacidade', '${w.weekKey}', ${genCapArr[i]})" title="Clique para editar Capacidade semanal" class="px-2 py-1 text-center font-excel border-b border-r border-slate-200 dark:border-slate-800 cursor-pointer hover:ring-2 hover:ring-blue-500">${genCapArr[i] > 0 ? Math.round(genCapArr[i]).toLocaleString('pt-BR') : ''}</td>`).join('')}
+        <td class="px-3 py-1 text-right font-excel font-black border-b border-slate-200 dark:border-slate-800">${Math.round(genSumCap).toLocaleString('pt-BR')}</td>
+      </tr>
+    `;
+
+    const rowSaldoGeral = `
+      <tr class="text-[11px] font-black">
+        ${labelCell('Saldo Geral')}
+        ${programacaoWeeksList.map((w, i) => `<td class="px-2 py-1 text-center font-excel border-b border-r border-slate-400/50 ${saldoColorClass(genSaldoArr[i])}">${Math.round(genSaldoArr[i]).toLocaleString('pt-BR')}</td>`).join('')}
+        <td class="px-3 py-1 text-right font-excel border-b border-slate-400/50 ${saldoColorClass(genTotalSaldoFinal)}">${Math.round(genTotalSaldoFinal).toLocaleString('pt-BR')}</td>
+      </tr>
+    `;
+
+    const rowSaldoDias = `
+      <tr class="text-[11px] font-black">
+        ${labelCell('Saldo Dias')}
+        ${programacaoWeeksList.map((w, i) => `<td class="px-2 py-1 text-center font-excel border-b-2 border-r border-slate-500 ${saldoColorClass(genSaldoDiasArr[i])}">
+          <div>${fmtSaldoDias(genSaldoDiasArr[i])}</div>
+          ${genUnLeveledFlags[i] ? '<div class="text-[7.5px] uppercase tracking-tighter text-amber-200">Precisa Nivelar</div>' : ''}
+        </td>`).join('')}
+        <td class="px-3 py-1 text-right font-excel border-b-2 border-slate-500 ${saldoColorClass(genTotalSaldoDiasFinal)}">${fmtSaldoDias(genTotalSaldoDiasFinal)}</td>
+      </tr>
+    `;
+
+    return rowTotalGeral + rowDiasUteis + rowMediaSimples + rowMediaPonderada + rowMeta + rowCapacidade + rowSaldoGeral + rowSaldoDias;
+  };
+
+  const buildBrandSummaryBlockHtml = (brand) => {
+    const bm = brandMatrices[brand];
+    const brandUnlevCount = bm.unLeveledFlags.filter(Boolean).length;
+    const brandBadgeStyles = {
+      UMBRO: {
+        cardBg: 'bg-amber-400 text-slate-950 border-amber-500',
+        subTxt: 'text-amber-950/80'
+      },
+      FILA: {
+        cardBg: 'bg-blue-600 text-white border-blue-700',
+        subTxt: 'text-blue-100'
+      },
+      ASICS: {
+        cardBg: 'bg-lime-500 text-slate-950 border-lime-600',
+        subTxt: 'text-lime-950/80'
+      }
+    }[brand] || { cardBg: 'bg-slate-700 text-white border-slate-600', subTxt: 'text-slate-200' };
+
+    const spacerRow = `
+      <tr class="h-2.5 bg-slate-100 dark:bg-slate-950">
+        <td colspan="${14 + numWeeks + 1}" class="border-b border-slate-300 dark:border-slate-800"></td>
+      </tr>
+    `;
+
+    const statusTag = brandUnlevCount > 0
+      ? `<div class="mt-1.5 inline-block px-2 py-0.5 rounded bg-red-600 text-white text-[9px] font-black uppercase">⚠ ${brandUnlevCount} sem. p/ nivelar</div>`
+      : `<div class="mt-1.5 inline-block px-2 py-0.5 rounded bg-black/15 text-[9px] font-extrabold uppercase">✓ Nivelado</div>`;
+
+    // Coluna "NIVELAR META / CAP." adicionada no lado esquerdo dos rótulos de cada bloco de marca (Imagem 2)
+    const brandNivelarColTd = `
+      <td colspan="2" rowspan="6" class="bg-slate-950 text-white px-2 py-2 text-center border-t-2 border-l-2 border-r border-b-2 border-slate-700 align-middle">
+        <div class="flex flex-col items-center justify-center space-y-1.5">
+          <div class="text-[9px] font-black uppercase tracking-wider leading-tight">
+            NIVELAR<br><span class="text-amber-400 text-[8px]">META / CAP.</span>
+          </div>
+          <button type="button" onclick="openProgLevelingDrawer()" title="Ajustar Meta dia e Capacidade de ${brand}"
+            class="w-full px-2 py-1 rounded ${brandUnlevCount > 0 ? 'bg-red-600 hover:bg-red-500 text-white' : 'bg-slate-800 hover:bg-blue-600 text-slate-100'} text-[8.5px] font-black uppercase tracking-tight cursor-pointer transition">
+            ${brandUnlevCount > 0 ? '⚠ Nivelar' : '✎ Meta/Cap'}
+          </button>
+        </div>
+      </td>
+    `;
+
+    const brandStickyTd = `
+      <td colspan="2" rowspan="6" class="sticky-col-1 ${brandBadgeStyles.cardBg} px-3 py-2 text-center border-r border-b-2 align-middle shadow-sm">
+        <div class="font-black text-base tracking-wider">${brand}</div>
+        <div class="text-[10px] font-bold ${brandBadgeStyles.subTxt} mt-0.5 font-excel">
+          Meta Auto: ${Math.round(autoBrandMetaDia[brand]).toLocaleString('pt-BR')} prs/d
+        </div>
+        ${statusTag}
+      </td>
+      <td colspan="8" rowspan="6" class="bg-slate-50/40 dark:bg-slate-950/30 border-b-2 border-slate-400 dark:border-slate-700"></td>
+      ${brandNivelarColTd}
+    `;
+
+    const r1 = `
+      <tr class="text-[11px] bg-white dark:bg-slate-900 text-slate-900 dark:text-white font-bold">
+        ${brandStickyTd}
+        <td colspan="2" class="px-3 py-1 text-left border-t-2 border-b border-r border-slate-300 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 whitespace-nowrap">Meta dia</td>
+        ${programacaoWeeksList.map((w, i) => `<td onclick="startProgramacaoSummaryEdit(this, '${brand}', 'metaDia', '${w.weekKey}', ${bm.metaDiaArr[i]})" title="Clique para editar Meta dia (${brand})" class="px-2 py-1 text-center font-excel border-t-2 border-b border-r border-slate-200 dark:border-slate-800 cursor-pointer hover:ring-2 hover:ring-blue-500">${Math.round(bm.metaDiaArr[i]).toLocaleString('pt-BR')}</td>`).join('')}
+        <td class="px-3 py-1 text-right font-excel font-black border-t-2 border-b border-slate-300 dark:border-slate-700">${Math.round(bm.sumMetaDia).toLocaleString('pt-BR')}</td>
+      </tr>
+    `;
+
+    const r2 = `
+      <tr class="text-[11px] bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-200 font-semibold">
+        <td colspan="2" class="px-3 py-1 text-left border-b border-r border-slate-300 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 whitespace-nowrap">Capacidade</td>
+        ${programacaoWeeksList.map((w, i) => `<td onclick="startProgramacaoSummaryEdit(this, '${brand}', 'capacidade', '${w.weekKey}', ${bm.capArr[i]})" title="Clique para editar Capacidade (${brand})" class="px-2 py-1 text-center font-excel border-b border-r border-slate-200 dark:border-slate-800 cursor-pointer hover:ring-2 hover:ring-blue-500">${bm.capArr[i] > 0 ? Math.round(bm.capArr[i]).toLocaleString('pt-BR') : ''}</td>`).join('')}
+        <td class="px-3 py-1 text-right font-excel font-black border-b border-slate-300 dark:border-slate-700">${Math.round(bm.sumCap).toLocaleString('pt-BR')}</td>
+      </tr>
+    `;
+
+    const r3 = `
+      <tr class="text-[11px] bg-white dark:bg-slate-900 text-slate-900 dark:text-white font-bold">
+        <td colspan="2" class="px-3 py-1 text-left border-b border-r border-slate-300 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 whitespace-nowrap">Saldo Programado</td>
+        ${programacaoWeeksList.map((w, i) => {
+          const isOverCap = bm.progArr[i] > bm.capArr[i] && bm.progArr[i] > 0;
+          return `<td class="px-2 py-1 text-center font-excel border-b border-r ${isOverCap ? 'bg-red-600 text-white font-black border-red-800' : 'border-slate-200 dark:border-slate-800'}" title="${isOverCap ? 'Programado maior que a Capacidade — Precisa nivelar' : ''}">
+            ${bm.progArr[i] > 0 ? Math.round(bm.progArr[i]).toLocaleString('pt-BR') : ''}
+          </td>`;
+        }).join('')}
+        <td class="px-3 py-1 text-right font-excel font-black border-b border-slate-300 dark:border-slate-700">${Math.round(bm.sumProg).toLocaleString('pt-BR')}</td>
+      </tr>
+    `;
+
+    const r4 = `
+      <tr class="text-[11px] bg-slate-200/90 dark:bg-slate-700/80 text-slate-950 dark:text-white font-extrabold">
+        <td colspan="2" class="px-3 py-1 text-left border-b border-r border-slate-300 dark:border-slate-600 bg-slate-200 dark:bg-slate-700 whitespace-nowrap">Média Ponderada</td>
+        ${programacaoWeeksList.map((w, i) => `<td class="px-2 py-1 text-center font-excel border-b border-r border-slate-300 dark:border-slate-600">${bm.mediaPondArr[i] > 0 ? Math.round(bm.mediaPondArr[i]).toLocaleString('pt-BR') : ''}</td>`).join('')}
+        <td class="px-3 py-1 text-right font-excel border-b border-slate-300 dark:border-slate-600">${Math.round(bm.totalMediaPond).toLocaleString('pt-BR')}</td>
+      </tr>
+    `;
+
+    const r5 = `
+      <tr class="text-[11px] font-black">
+        <td colspan="2" class="px-3 py-1 text-left border-b border-r border-slate-300 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 text-slate-900 dark:text-white whitespace-nowrap">Saldo</td>
+        ${programacaoWeeksList.map((w, i) => `<td class="px-2 py-1 text-center font-excel border-b border-r border-slate-400/50 ${saldoColorClass(bm.saldoArr[i])}">${Math.round(bm.saldoArr[i]).toLocaleString('pt-BR')}</td>`).join('')}
+        <td class="px-3 py-1 text-right font-excel border-b border-slate-400/50 ${saldoColorClass(bm.totalSaldoFinal)}">${Math.round(bm.totalSaldoFinal).toLocaleString('pt-BR')}</td>
+      </tr>
+    `;
+
+    const r6 = `
+      <tr class="text-[11px] font-black">
+        <td colspan="2" class="px-3 py-1 text-left border-b-2 border-r border-slate-500 bg-slate-100 dark:bg-slate-800 text-slate-900 dark:text-white whitespace-nowrap">Saldo Dias</td>
+        ${programacaoWeeksList.map((w, i) => `<td class="px-2 py-1 text-center font-excel border-b-2 border-r border-slate-500 ${saldoColorClass(bm.saldoDiasArr[i])}">
+          <div>${bm.diasUteisArr[i] > 0 ? fmtSaldoDias(bm.saldoDiasArr[i]) : ''}</div>
+          ${bm.unLeveledFlags[i] ? '<div class="text-[7.5px] uppercase tracking-tighter text-amber-200">Precisa Nivelar</div>' : ''}
+        </td>`).join('')}
+        <td class="px-3 py-1 text-right font-excel border-b-2 border-slate-500 ${saldoColorClass(bm.totalSaldoDiasFinal)}">${fmtSaldoDias(bm.totalSaldoDiasFinal)}</td>
+      </tr>
+    `;
+
+    return spacerRow + r1 + r2 + r3 + r4 + r5 + r6;
+  };
+
+  const brandsToShow = (programacaoBrandFilter && programacaoBrandFilter !== 'TODAS')
+    ? [programacaoBrandFilter]
+    : ['UMBRO', 'FILA', 'ASICS'];
+
+  const summaryBlocksHtml =
+    buildGeneralSummaryRowsHtml() +
+    brandsToShow.map(b => buildBrandSummaryBlockHtml(b)).join('');
 
   container.innerHTML = `
     <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-sm overflow-hidden">
@@ -2758,12 +3456,7 @@ function renderTabProgramacao() {
           <thead>${thRow1}${thRow2}</thead>
           <tbody>
             ${tbody}
-            <tr class="bg-slate-900 text-white text-xs font-black">
-              <td colspan="2" class="sticky-col-1 bg-slate-900 px-3 py-2 border-r border-slate-700">TOTAL GERAL PROGRAMAÇÃO</td>
-              <td colspan="12" class="px-2 py-2 border-r border-slate-700"></td>
-              ${grandWeekCells}
-              <td class="px-3 py-2 text-right font-excel text-amber-400">${grandTotalAll.toLocaleString('pt-BR')}</td>
-            </tr>
+            ${summaryBlocksHtml}
           </tbody>
         </table>
       </div>

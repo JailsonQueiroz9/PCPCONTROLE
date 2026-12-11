@@ -48,6 +48,7 @@ let selectedEntregaMesMonths = new Set();
 let dataProgramacao = [];
 let programacaoWeeksList = [];
 let programacaoBrandFilter = 'TODAS';
+let programacaoLinhaFilter = 'TODAS';
 
 
 const PROGRAMACAO_OVERRIDES_KEY = "PCP_PROGRAMACAO_OVERRIDES_V1";
@@ -57,4 +58,11 @@ let programacaoCustomRowOrder = [];
 try {
   programacaoUserOverrides = JSON.parse(localStorage.getItem(PROGRAMACAO_OVERRIDES_KEY) || '{}') || {};
   programacaoCustomRowOrder = JSON.parse(localStorage.getItem(PROGRAMACAO_ROW_ORDER_KEY) || '[]') || [];
+} catch (e) {}
+
+
+const PROGRAMACAO_SUMMARY_KEY = "PCP_PROGRAMACAO_SUMMARY_V1";
+let programacaoSummaryParams = {};
+try {
+  programacaoSummaryParams = JSON.parse(localStorage.getItem(PROGRAMACAO_SUMMARY_KEY) || '{}') || {};
 } catch (e) {}

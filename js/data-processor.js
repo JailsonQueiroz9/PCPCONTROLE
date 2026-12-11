@@ -512,6 +512,7 @@ function rebuildTabData(targetTab = currentTab) {
         ordem: idx.ordem,
         qtdProgramada,
         abastecido: idx.abastecido,
+        dataOriginal,
         followM2: idx.fM2,
         followPar: idx.fPar,
         followUnd: idx.fUnd,
@@ -700,10 +701,10 @@ function rebuildTabData(targetTab = currentTab) {
         continue;
       }
 
-      if (programacaoBrandFilter && programacaoBrandFilter !== 'TODAS' && idx.marca !== programacaoBrandFilter) {
+      const itemBrandNorm = String(idx.marca || 'OUTRAS').trim().toUpperCase();
+      if (programacaoBrandFilter && programacaoBrandFilter !== 'TODAS' && itemBrandNorm !== programacaoBrandFilter) {
         continue;
       }
-      if (query && !idx.searchBlob.includes(query)) continue;
 
       const qty = getQtdApoioOnly(item);
       if (qty <= 0) continue;
@@ -792,7 +793,33 @@ function rebuildTabData(targetTab = currentTab) {
 
     programacaoWeeksList = Array.from(weeksCatalog.values()).sort((a, b) => a.seqOrder - b.seqOrder);
 
-    dataProgramacao = Array.from(mapProg.values());
+    let allProgRows = Array.from(mapProg.values());
+
+    // Atualiza seletor de Linha Nova com as linhas disponíveis para a marca filtrada
+    const linhaSelEl = document.getElementById('programacaoLinhaFilterSelect');
+    if (linhaSelEl) {
+      const linhasSet = new Set();
+      allProgRows.forEach(r => {
+        if (r.linhaNova && r.linhaNova !== '---') linhasSet.add(String(r.linhaNova).toUpperCase());
+      });
+      const sortedLinhas = Array.from(linhasSet).sort(compareApoioKeys);
+      const currentVal = programacaoLinhaFilter || 'TODAS';
+      linhaSelEl.innerHTML = `<option value="TODAS">Linha Nova: Todas</option>` +
+        sortedLinhas.map(ln => `<option value="${ln}" ${ln === currentVal ? 'selected' : ''}>Linha: ${ln}</option>`).join('');
+    }
+
+    // Filtra por Linha Nova e busca textual considerando valores editados pelo usuário
+    if (programacaoLinhaFilter && programacaoLinhaFilter !== 'TODAS') {
+      allProgRows = allProgRows.filter(r => String(r.linhaNova || '').trim().toUpperCase() === programacaoLinhaFilter);
+    }
+    if (query) {
+      allProgRows = allProgRows.filter(r => {
+        const blob = `${r.marca}|${r.cabedal}|${r.familia}|${r.linhaNova}|${r.fuse}|${r.freqFlag}`.toLowerCase();
+        return blob.includes(query);
+      });
+    }
+
+    dataProgramacao = allProgRows;
     sortCurrentDataset();
   }
 

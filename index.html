@@ -577,14 +577,18 @@
               </div>
             </div>
 
-            <!-- FILTRO DE MARCA / LINHA (EXCLUSIVO PROGRAMAÇÃO) -->
-            <div class="relative hidden" id="programacaoBrandFilterWrapper">
+            <!-- FILTRO DE MARCA E LINHA NOVA (EXCLUSIVO PROGRAMAÇÃO) -->
+            <div class="relative hidden flex items-center gap-2" id="programacaoBrandFilterWrapper">
               <select id="programacaoBrandSelect" onchange="onProgramacaoBrandChange(this.value)"
                 class="px-3 py-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-amber-500 rounded-xl text-xs font-bold text-slate-700 dark:text-slate-200 shadow-2xs cursor-pointer transition focus:outline-none">
                 <option value="TODAS">Marca: Todas</option>
                 <option value="UMBRO">UMBRO</option>
                 <option value="FILA">FILA</option>
                 <option value="ASICS">ASICS</option>
+              </select>
+              <select id="programacaoLinhaFilterSelect" onchange="onProgramacaoLinhaChange(this.value)"
+                class="px-3 py-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-amber-500 rounded-xl text-xs font-bold text-slate-700 dark:text-slate-200 shadow-2xs cursor-pointer transition focus:outline-none">
+                <option value="TODAS">Linha Nova: Todas</option>
               </select>
             </div>
 
@@ -825,6 +829,27 @@
   <script src="./js/ui-renderer.js"></script>
   <script src="./js/export.js"></script>
   <script src="./js/app.js"></script>
+
+  <!-- PAINEL LATERAL DE METAS E CAPACIDADE (PROGRAMAÇÃO) -->
+  <div id="progLevelingBackdrop" onclick="closeProgLevelingDrawer()"
+    class="fixed inset-0 bg-black/60 backdrop-blur-xs z-50 hidden transition-opacity no-print"></div>
+  <aside id="progLevelingDrawer"
+    class="fixed inset-y-0 left-0 w-full max-w-md bg-white dark:bg-slate-900 border-r border-slate-200 dark:border-slate-800 z-50 transform -translate-x-full transition-transform duration-300 ease-out flex flex-col shadow-2xl no-print">
+    <div class="px-4 py-3.5 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between bg-slate-900 text-white">
+      <div>
+        <h3 class="text-xs font-black uppercase tracking-wider text-amber-400">Metas, Capacidade & Nivelamento</h3>
+        <p class="text-[11px] text-slate-300 mt-0.5">Sobrescreva metas/capacidade por marca ou semana</p>
+      </div>
+      <button onclick="closeProgLevelingDrawer()"
+        class="p-1.5 rounded-full bg-slate-800 hover:bg-slate-700 text-slate-300 cursor-pointer transition">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+        </svg>
+      </button>
+    </div>
+    <div id="progLevelingDrawerBody" class="flex-1 overflow-y-auto p-4 space-y-4 text-xs"></div>
+  </aside>
+
 </body>
 
 </html>

@@ -346,7 +346,16 @@ function onPlanoCorteFilterChange() {
 }
 
 function onProgramacaoBrandChange(val) {
-  programacaoBrandFilter = val || 'TODAS';
+  programacaoBrandFilter = String(val || 'TODAS').trim().toUpperCase();
+  programacaoLinhaFilter = 'TODAS';
+  const linhaSel = document.getElementById('programacaoLinhaFilterSelect');
+  if (linhaSel) linhaSel.value = 'TODAS';
   rebuildTabData('programacao');
-  scheduleTabRender(false);
+  renderTabProgramacao();
+}
+
+function onProgramacaoLinhaChange(val) {
+  programacaoLinhaFilter = String(val || 'TODAS').trim().toUpperCase();
+  rebuildTabData('programacao');
+  renderTabProgramacao();
 }

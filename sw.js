@@ -1,4 +1,4 @@
-const CACHE_NAME = 'pcp-itb-v16-edit';
+const CACHE_NAME = 'pcp-itb-v22-nivelar-quadro';
 const STATIC_ASSETS = [
   './',
   './index.html',

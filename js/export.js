@@ -293,6 +293,7 @@ function buildConsolidatedTableHtml(targetTab = currentTab) {
             <td style="font-weight:bold;">${r.ordem}</td>
             <td style="font-weight:bold;">${r.qtdProgramada}</td>
             <td style="text-align:left; font-weight:bold;">${r.abastecido}</td>
+            <td>${r.dataOriginal || ''}</td>
             <td>${r.followM2 !== '---' ? r.followM2 : ''}</td>
             <td>${r.followPar !== '---' ? r.followPar : ''}</td>
             <td>${r.followUnd !== '---' ? r.followUnd : ''}</td>
@@ -306,7 +307,7 @@ function buildConsolidatedTableHtml(targetTab = currentTab) {
         <tr class="subtotal">
           <td colspan="20" style="text-align:left;"><strong>Subtotal ${apoioKey} (${rows.length} OPs)</strong></td>
           <td><strong>${groupTotal}</strong></td>
-          <td colspan="6"></td>
+          <td colspan="7"></td>
         </tr>
       `;
     });
@@ -337,6 +338,7 @@ function buildConsolidatedTableHtml(targetTab = currentTab) {
             <th>ORDEM</th>
             <th>QTD_PROGRAMADA</th>
             <th style="text-align:left;">ABASTECIDO</th>
+            <th>ENTRADA / APOIO</th>
             <th>FOLLOW M2</th>
             <th>FOLLOW PAR</th>
             <th>FOLLOW UND</th>
@@ -349,7 +351,7 @@ function buildConsolidatedTableHtml(targetTab = currentTab) {
           <tr class="grandtotal">
             <td colspan="20" style="text-align:left;">TOTAL GERAL (${dataPlanoCorte.length} OPs)</td>
             <td>${grandTotal}</td>
-            <td colspan="6"></td>
+            <td colspan="7"></td>
           </tr>
         </tbody>
       </table>
