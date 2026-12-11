@@ -150,7 +150,7 @@ function renderCurrentTab() {
 
   const kpiContainer = document.getElementById('kpiContainer');
   if (kpiContainer) {
-    if (currentTab === 'retorno' || currentTab === 'planoCorte' || currentTab === 'entregaMes') {
+    if (currentTab === 'retorno' || currentTab === 'planoCorte' || currentTab === 'entregaMes' || currentTab === 'programacao') {
       kpiContainer.classList.add('hidden');
     } else {
       kpiContainer.classList.remove('hidden');
@@ -180,14 +180,25 @@ function renderCurrentTab() {
     }
   }
 
+  const progBrandWrapper = document.getElementById('programacaoBrandFilterWrapper');
+  if (progBrandWrapper) {
+    if (currentTab === 'programacao') progBrandWrapper.classList.remove('hidden');
+    else progBrandWrapper.classList.add('hidden');
+  }
+
   if (searchInputWrapper) {
-    searchInputWrapper.className = (currentTab === 'planoCorte' || currentTab === 'entregaMes')
+    searchInputWrapper.className = (currentTab === 'planoCorte' || currentTab === 'entregaMes' || currentTab === 'programacao')
       ? "relative flex-1 sm:w-72 z-20"
       : "relative flex-1 sm:w-96 z-20";
   }
 
   if (currentTab === 'entregaMes') {
     renderTabEntregaMes();
+    return;
+  }
+
+  if (currentTab === 'programacao') {
+    renderTabProgramacao();
     return;
   }
 
@@ -1194,7 +1205,8 @@ function openDateModal() {
     serigrafia: 'Serigrafia',
     retorno: 'Retorno',
     planoCorte: 'Plano de Corte',
-    entregaMes: 'Entrega do Mês'
+    entregaMes: 'Entrega do Mês',
+    programacao: 'Programação'
   };
   title.textContent = `Filtrar Período (${tabNames[currentTab] || ''})`;
   const curStart = tabDateFilters[currentTab].start;
@@ -2368,4 +2380,395 @@ function updateEntregaMesMonthSelectorBadge() {
       label.textContent = 'Todos os Meses';
     }
   }
+}
+
+
+/**
+ * RENDERIZAÇÃO DA ABA "PROGRAMAÇÃO" (MATRIZ INDUSTRIAL POR MARCA / CABEDAL / TEMPOS / SEMANAS POR MÊS)
+ */
+function openProgramacaoWeekSidebar(encodedLinha, encodedCabedal, weekKey, weekLabel, monthName) {
+  const linha = decodeURIComponent(encodedLinha);
+  const cabedal = decodeURIComponent(encodedCabedal);
+  const targetEntry = dataProgramacao.find(r => r.linhaNova === linha && r.cabedal === cabedal);
+  const targetRecords = (targetEntry && targetEntry.recordsByWeek && targetEntry.recordsByWeek[weekKey]) || [];
+
+  document.getElementById('sbSubheader').textContent = `${monthName} • Semana ${weekLabel} • Linha ${linha}`;
+  document.getElementById('sbModelo').textContent = cabedal;
+
+  let sumTotal = 0;
+  const listContainer = document.getElementById('sbOrdersList');
+  listContainer.innerHTML = '';
+
+  if (targetRecords.length === 0) {
+    listContainer.innerHTML = `<div class="p-8 text-center text-slate-500 text-xs">Nenhuma ordem encontrada para esta semana.</div>`;
+  } else {
+    targetRecords.forEach((item, index) => {
+      const qty = getQtdApoioOnly(item);
+      sumTotal += qty;
+      const ordem = item.ORDEM || item.ORDEM_PRO || item.ORDEM_PRODUCAO || item.OP || `OP-${index + 1}`;
+      const lote = item.LOTE || item.NUM_LOTE || '---';
+      const descricao = item.DESCRICAO || item.NOME_PRODUTO || cabedal;
+      const embarque = getStrictCleanDate(item.DT_EMBARQUE || item.DATA_EMBARQUE || item.EMBARQUE) || '---';
+      const statusOp = String(item['STATUS_DA_OPERAÇÃO_042'] || item.STATUS_DA_OPERACAO_042 || item.ABASTECIDO || '---').trim();
+
+      listContainer.insertAdjacentHTML('beforeend', `
+        <div class="bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800/90 rounded-2xl p-3.5 space-y-2">
+          <div class="flex items-center justify-between">
+            <div class="flex items-center flex-wrap gap-1.5">
+              <span class="px-2 py-0.5 rounded bg-amber-100 text-amber-900 dark:bg-amber-950 dark:text-amber-300 font-mono text-[11px] font-bold">OP: ${ordem}</span>
+              <span class="text-[10px] text-slate-600 dark:text-slate-400 font-semibold bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 px-1.5 py-0.5 rounded">Lote: ${lote}</span>
+            </div>
+            <span class="font-black text-slate-900 dark:text-white text-xs font-excel">${qty.toLocaleString('pt-BR')} prs</span>
+          </div>
+          <div class="text-xs text-slate-600 dark:text-slate-300 space-y-1">
+            <div><span class="text-[10px] uppercase font-bold text-slate-400">Produto:</span> ${descricao}</div>
+            <div class="flex items-center justify-between pt-1 text-[11px]">
+              <span><strong class="text-slate-400 uppercase text-[10px]">Embarque:</strong> ${embarque}</span>
+              <span class="px-2 py-0.5 rounded bg-slate-200 dark:bg-slate-800 text-[10px] font-bold">${statusOp}</span>
+            </div>
+          </div>
+        </div>
+      `);
+    });
+  }
+
+  document.getElementById('sbTotalQtd').textContent = `${sumTotal.toLocaleString('pt-BR')} prs`;
+  const sidebar = document.getElementById('detailSidebar');
+  const backdrop = document.getElementById('sidebarBackdrop');
+  backdrop.classList.remove('hidden');
+  setTimeout(() => {
+    sidebar.classList.remove('translate-y-full', 'lg:translate-x-full');
+  }, 10);
+}
+
+function saveProgramacaoCellEdit(encodedRowKey, field, rawVal) {
+  const rowKey = decodeURIComponent(encodedRowKey);
+  const entry = dataProgramacao.find(r => r.rowKey === rowKey);
+  if (!entry) return;
+
+  if (!programacaoUserOverrides[rowKey]) programacaoUserOverrides[rowKey] = {};
+
+  if (field === 'metaApoio' || field === 'metaSer' || field === 'metaFreq') {
+    const numVal = parseNumericValue(rawVal);
+    entry[field] = numVal;
+    programacaoUserOverrides[rowKey][field] = numVal;
+  } else {
+    const cleanStr = String(rawVal || '').trim().toUpperCase();
+    entry[field] = cleanStr;
+    programacaoUserOverrides[rowKey][field] = cleanStr;
+  }
+
+  try {
+    localStorage.setItem(PROGRAMACAO_OVERRIDES_KEY, JSON.stringify(programacaoUserOverrides));
+  } catch (e) {}
+  renderTabProgramacao();
+}
+
+function startProgramacaoCellEdit(tdEl, encodedRowKey, field, isNumeric) {
+  if (!tdEl || tdEl.querySelector('input, select')) return;
+  const rowKey = decodeURIComponent(encodedRowKey);
+  const entry = dataProgramacao.find(r => r.rowKey === rowKey);
+  if (!entry) return;
+
+  const currentVal = entry[field] !== undefined && entry[field] !== null ? String(entry[field]) : '';
+  tdEl.innerHTML = '';
+
+  if (field === 'fuse' || field === 'freqFlag') {
+    const sel = document.createElement('select');
+    sel.className = 'w-full h-6 px-1 text-[11px] font-black text-center bg-white dark:bg-slate-900 text-slate-900 dark:text-white border-2 border-blue-600 rounded focus:outline-none';
+    ['', 'SIM', 'NÃO'].forEach(optVal => {
+      const opt = document.createElement('option');
+      opt.value = optVal;
+      opt.textContent = optVal || '-';
+      if (currentVal.toUpperCase() === optVal) opt.selected = true;
+      sel.appendChild(opt);
+    });
+    const commit = () => saveProgramacaoCellEdit(encodedRowKey, field, sel.value);
+    sel.addEventListener('change', commit);
+    sel.addEventListener('blur', commit);
+    sel.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') renderTabProgramacao();
+    });
+    tdEl.appendChild(sel);
+    sel.focus();
+    return;
+  }
+
+  const input = document.createElement('input');
+  input.type = isNumeric ? 'number' : 'text';
+  input.value = currentVal === '#N/A' ? '' : currentVal;
+  input.className = 'w-full h-6 px-1 text-[11px] font-excel font-black text-center bg-white dark:bg-slate-900 text-slate-900 dark:text-white border-2 border-blue-600 rounded focus:outline-none';
+
+  let committed = false;
+  const commit = () => {
+    if (committed) return;
+    committed = true;
+    saveProgramacaoCellEdit(encodedRowKey, field, input.value);
+  };
+
+  input.addEventListener('blur', commit);
+  input.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      commit();
+    } else if (e.key === 'Escape') {
+      committed = true;
+      renderTabProgramacao();
+    }
+  });
+
+  tdEl.appendChild(input);
+  input.focus();
+  input.select();
+}
+
+let draggedProgramacaoRowKey = null;
+
+function onProgramacaoDragStart(e, encodedRowKey) {
+  draggedProgramacaoRowKey = decodeURIComponent(encodedRowKey);
+  if (e.dataTransfer) {
+    e.dataTransfer.effectAllowed = 'move';
+    e.dataTransfer.setData('text/plain', draggedProgramacaoRowKey);
+  }
+  const tr = e.currentTarget;
+  if (tr) tr.classList.add('opacity-50');
+}
+
+function onProgramacaoDragOver(e) {
+  e.preventDefault();
+  if (e.dataTransfer) e.dataTransfer.dropEffect = 'move';
+  const tr = e.currentTarget;
+  if (tr) tr.classList.add('ring-2', 'ring-blue-600', 'ring-inset');
+}
+
+function onProgramacaoDragLeave(e) {
+  const tr = e.currentTarget;
+  if (tr) tr.classList.remove('ring-2', 'ring-blue-600', 'ring-inset');
+}
+
+function onProgramacaoDrop(e, encodedTargetRowKey) {
+  e.preventDefault();
+  const tr = e.currentTarget;
+  if (tr) tr.classList.remove('ring-2', 'ring-blue-600', 'ring-inset');
+  const targetKey = decodeURIComponent(encodedTargetRowKey);
+  const sourceKey = draggedProgramacaoRowKey || (e.dataTransfer && e.dataTransfer.getData('text/plain'));
+  draggedProgramacaoRowKey = null;
+
+  if (!sourceKey || sourceKey === targetKey) return;
+
+  const fromIdx = dataProgramacao.findIndex(r => r.rowKey === sourceKey);
+  const toIdx = dataProgramacao.findIndex(r => r.rowKey === targetKey);
+  if (fromIdx === -1 || toIdx === -1) return;
+
+  const [moved] = dataProgramacao.splice(fromIdx, 1);
+  dataProgramacao.splice(toIdx, 0, moved);
+
+  programacaoCustomRowOrder = dataProgramacao.map(r => r.rowKey);
+  try {
+    localStorage.setItem(PROGRAMACAO_ROW_ORDER_KEY, JSON.stringify(programacaoCustomRowOrder));
+  } catch (err) {}
+
+  renderTabProgramacao();
+}
+
+function moveProgramacaoRowStep(encodedRowKey, direction) {
+  const rowKey = decodeURIComponent(encodedRowKey);
+  const idx = dataProgramacao.findIndex(r => r.rowKey === rowKey);
+  if (idx === -1) return;
+  const targetIdx = idx + direction;
+  if (targetIdx < 0 || targetIdx >= dataProgramacao.length) return;
+
+  const temp = dataProgramacao[idx];
+  dataProgramacao[idx] = dataProgramacao[targetIdx];
+  dataProgramacao[targetIdx] = temp;
+
+  programacaoCustomRowOrder = dataProgramacao.map(r => r.rowKey);
+  try {
+    localStorage.setItem(PROGRAMACAO_ROW_ORDER_KEY, JSON.stringify(programacaoCustomRowOrder));
+  } catch (err) {}
+
+  renderTabProgramacao();
+}
+
+function renderTabProgramacao() {
+  const container = document.getElementById('cardsFeedContainer');
+  container.className = "pb-1";
+  document.getElementById('sectionFeedTitle').textContent = `Programação (${dataProgramacao.length} Modelos) • Duplo clique para editar células | Arraste para mover linhas`;
+  document.getElementById('subFilterRetorno')?.classList.add('hidden');
+
+  if (dataProgramacao.length === 0) {
+    container.innerHTML = `<div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-10 text-center text-slate-500 text-xs">Nenhum registro encontrado na Programação para o filtro selecionado.</div>`;
+    return;
+  }
+
+  // Agrupa semanas por mês mantendo a ordem cronológica
+  const monthGroups = [];
+  programacaoWeeksList.forEach(w => {
+    let last = monthGroups[monthGroups.length - 1];
+    if (!last || last.monthSortKey !== w.monthSortKey) {
+      last = { monthSortKey: w.monthSortKey, monthName: w.monthName, weeks: [] };
+      monthGroups.push(last);
+    }
+    last.weeks.push(w);
+  });
+
+  // Paleta organizada e uniforme por Marca
+  const getBrandRowTheme = (marca, idx) => {
+    const m = String(marca || '').toUpperCase();
+    if (m === 'UMBRO') {
+      return idx % 2 === 0
+        ? { brandBg: 'bg-amber-400 text-slate-950', rowBg: 'bg-amber-300/95 dark:bg-amber-900/45 text-slate-950 dark:text-amber-50', cabedalBg: 'bg-amber-300 dark:bg-amber-900/65 text-slate-950 dark:text-amber-50' }
+        : { brandBg: 'bg-amber-400 text-slate-950', rowBg: 'bg-amber-200/95 dark:bg-amber-950/55 text-slate-950 dark:text-amber-100', cabedalBg: 'bg-amber-200 dark:bg-amber-950/75 text-slate-950 dark:text-amber-100' };
+    }
+    if (m === 'FILA') {
+      return idx % 2 === 0
+        ? { brandBg: 'bg-blue-600 text-white', rowBg: 'bg-blue-200/90 dark:bg-blue-900/45 text-slate-950 dark:text-blue-50', cabedalBg: 'bg-blue-200 dark:bg-blue-900/65 text-slate-950 dark:text-blue-50' }
+        : { brandBg: 'bg-blue-600 text-white', rowBg: 'bg-blue-100/95 dark:bg-blue-950/55 text-slate-950 dark:text-blue-100', cabedalBg: 'bg-blue-100 dark:bg-blue-950/75 text-slate-950 dark:text-blue-100' };
+    }
+    if (m === 'ASICS') {
+      return idx % 2 === 0
+        ? { brandBg: 'bg-lime-500 text-slate-950', rowBg: 'bg-lime-300/90 dark:bg-lime-900/45 text-slate-950 dark:text-lime-50', cabedalBg: 'bg-lime-300 dark:bg-lime-900/65 text-slate-950 dark:text-lime-50' }
+        : { brandBg: 'bg-lime-500 text-slate-950', rowBg: 'bg-lime-200/90 dark:bg-lime-950/55 text-slate-950 dark:text-lime-100', cabedalBg: 'bg-lime-200 dark:bg-lime-950/75 text-slate-950 dark:text-lime-100' };
+    }
+    return idx % 2 === 0
+      ? { brandBg: 'bg-slate-600 text-white', rowBg: 'bg-slate-100 dark:bg-slate-900 text-slate-900 dark:text-slate-100', cabedalBg: 'bg-slate-200 dark:bg-slate-800 text-slate-900 dark:text-slate-100' }
+      : { brandBg: 'bg-slate-600 text-white', rowBg: 'bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-200', cabedalBg: 'bg-slate-100 dark:bg-slate-900 text-slate-900 dark:text-slate-200' };
+  };
+
+  const fmtOne = (val) => {
+    const n = Number(val || 0);
+    return n.toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+  };
+
+  // Cabeçalho duplo (removidas as colunas POINT, Tempo Corte, Tempo Cort. Autom., Tempo Apoio e Tempo Serigrafia)
+  const thRow1 = `
+    <tr class="bg-slate-900 text-white text-[10px] uppercase tracking-wider">
+      <th rowspan="2" class="sticky-col-1 bg-slate-900 px-2 py-2 text-center border-b border-r border-slate-700" style="width: 96px; min-width: 96px;">MARCA</th>
+      <th rowspan="2" class="sticky-col-2 bg-slate-900 px-3 py-2 text-left border-b border-r border-slate-700" style="width: 215px; min-width: 215px;">Cabedal</th>
+      <th rowspan="2" class="px-2 py-2 text-center border-b border-r border-slate-700 leading-tight" style="width: 66px;" title="Clique ou duplo clique para editar">META<br>APOIO ✎</th>
+      <th rowspan="2" class="px-2 py-2 text-center border-b border-r border-slate-700 leading-tight" style="width: 62px;" title="Clique ou duplo clique para editar">META<br>SER. ✎</th>
+      <th rowspan="2" class="px-2 py-2 text-center border-b border-r border-slate-700 leading-tight" style="width: 62px;" title="Clique ou duplo clique para editar">META<br>FREQ. ✎</th>
+      <th rowspan="2" class="px-2 py-2 text-center border-b border-r border-slate-700" style="width: 66px;">PESSOAS</th>
+      <th rowspan="2" class="px-2 py-2 text-center border-b border-r border-slate-700" style="width: 48px;">FREQ</th>
+      <th rowspan="2" class="px-2 py-2 text-center border-b border-r border-slate-700 leading-tight" style="width: 52px;">PESS.<br>SER.</th>
+      <th rowspan="2" class="px-2 py-2 text-center border-b border-r border-slate-700 leading-tight" style="width: 54px;">PESS.<br>FREQ.</th>
+      <th rowspan="2" class="px-2 py-2 text-center border-b border-r border-slate-700 leading-tight" style="width: 52px;">PESS.<br>FUSE</th>
+      <th rowspan="2" class="px-2.5 py-2 text-center border-b border-r border-slate-700" style="width: 105px;">Família</th>
+      <th rowspan="2" class="px-2 py-2 text-center border-b border-r border-slate-700" style="width: 54px;" title="Clique para editar">FUSE ✎</th>
+      <th rowspan="2" class="px-2 py-2 text-center border-b border-r border-slate-700" style="width: 54px;" title="Clique para editar">Freq. ✎</th>
+      <th rowspan="2" class="px-2 py-2 text-center border-b border-r border-slate-700 leading-tight" style="width: 74px;" title="Clique para editar Linha Nova">Linha<br>Nova ✎</th>
+      ${monthGroups.map(mg => `
+        <th colspan="${mg.weeks.length}" class="px-2 py-1.5 text-center border-b border-r border-slate-600 bg-slate-800 text-amber-300 font-black">
+          ${mg.monthName}
+        </th>
+      `).join('')}
+      <th rowspan="2" class="px-3 py-2 text-center border-b border-slate-700 bg-blue-950 text-blue-300" style="width: 86px;">Geral</th>
+    </tr>
+  `;
+
+  const thRow2 = `
+    <tr class="bg-red-600 text-white text-[10.5px] font-black">
+      ${programacaoWeeksList.map(w => w.isCompiledAtraso ? `
+        <th class="px-2 py-1 text-center border-b border-r border-amber-700 bg-amber-500 text-slate-950 font-excel font-black" style="width: 62px;" title="${w.monthName} - Semana ${w.weekLabel} (Compilado das semanas em atraso)">
+          ${w.weekLabel}
+        </th>
+      ` : `
+        <th class="px-2 py-1 text-center border-b border-r border-red-800 bg-red-600 text-white font-excel" style="width: 58px;" title="${w.monthName} - Semana ${w.weekLabel}">
+          ${w.weekLabel}
+        </th>
+      `).join('')}
+    </tr>
+  `;
+
+  const weekTotals = new Float64Array(programacaoWeeksList.length);
+  let grandTotalAll = 0;
+
+  const tbody = dataProgramacao.map((r, idx) => {
+    const theme = getBrandRowTheme(r.marca, idx);
+    grandTotalAll += r.totalGeral;
+    const encKey = encodeURIComponent(r.rowKey);
+
+    const weekCells = programacaoWeeksList.map((w, wIdx) => {
+      const val = r.weeks[w.weekKey] || 0;
+      weekTotals[wIdx] += val;
+      if (val > 0) {
+        return `<td onclick="openProgramacaoWeekSidebar('${encodeURIComponent(r.linhaNova)}', '${encodeURIComponent(r.cabedal)}', '${w.weekKey}', '${w.weekLabel}', '${w.monthName}')"
+          title="Clique para ver OPs (${w.monthName} - Sem. ${w.weekLabel})"
+          class="px-2 py-1.5 text-center border-b border-r border-slate-400/50 dark:border-slate-700 font-excel font-extrabold cursor-pointer hover:bg-purple-600 hover:text-white transition">
+          ${val.toLocaleString('pt-BR')}
+        </td>`;
+      }
+      return `<td class="px-2 py-1.5 text-center border-b border-r border-slate-400/40 dark:border-slate-800 font-excel opacity-40">-</td>`;
+    }).join('');
+
+    const editableCellClass = "cursor-pointer hover:ring-2 hover:ring-blue-600 hover:ring-inset transition select-none";
+
+    return `
+      <tr draggable="true"
+        ondragstart="onProgramacaoDragStart(event, '${encKey}')"
+        ondragover="onProgramacaoDragOver(event)"
+        ondragleave="onProgramacaoDragLeave(event)"
+        ondrop="onProgramacaoDrop(event, '${encKey}')"
+        class="${theme.rowBg} text-xs transition hover:brightness-95">
+        <td class="sticky-col-1 ${theme.brandBg} px-1.5 py-1.5 text-center font-black border-b border-r border-slate-400/60 dark:border-slate-700 whitespace-nowrap">
+          <div class="flex items-center justify-between gap-1">
+            <span class="cursor-grab active:cursor-grabbing opacity-75 hover:opacity-100 text-[11px]" title="Arraste para mover esta linha">⋮⋮</span>
+            <span class="truncate">${r.marca}</span>
+            <span class="inline-flex flex-col leading-none">
+              <button type="button" onclick="moveProgramacaoRowStep('${encKey}', -1)" title="Mover linha para cima" class="text-[8px] opacity-75 hover:opacity-100 cursor-pointer">▲</button>
+              <button type="button" onclick="moveProgramacaoRowStep('${encKey}', 1)" title="Mover linha para baixo" class="text-[8px] opacity-75 hover:opacity-100 cursor-pointer">▼</button>
+            </span>
+          </div>
+        </td>
+        <td class="sticky-col-2 ${theme.cabedalBg} px-3 py-1.5 text-left font-black border-b border-r border-slate-400/60 dark:border-slate-700 whitespace-nowrap">${r.cabedal}</td>
+        <td onclick="startProgramacaoCellEdit(this, '${encKey}', 'metaApoio', true)" title="Clique para editar META APOIO"
+          class="px-2 py-1.5 text-center font-excel font-bold border-b border-r border-slate-400/50 dark:border-slate-700 ${editableCellClass}">${Number(r.metaApoio || 0).toLocaleString('pt-BR')}</td>
+        <td onclick="startProgramacaoCellEdit(this, '${encKey}', 'metaSer', true)" title="Clique para editar META SER."
+          class="px-2 py-1.5 text-center font-excel font-bold border-b border-r border-slate-400/50 dark:border-slate-700 ${editableCellClass}">${Number(r.metaSer || 0).toLocaleString('pt-BR')}</td>
+        <td onclick="startProgramacaoCellEdit(this, '${encKey}', 'metaFreq', true)" title="Clique para editar META FREQ."
+          class="px-2 py-1.5 text-center font-excel font-bold border-b border-r border-slate-400/50 dark:border-slate-700 ${editableCellClass}">${Number(r.metaFreq || 0).toLocaleString('pt-BR')}</td>
+        <td class="px-2 py-1.5 text-center font-excel font-bold border-b border-r border-slate-400/50 dark:border-slate-700">${fmtOne(r.pessoas)}</td>
+        <td class="px-2 py-1.5 text-center font-excel font-bold border-b border-r border-slate-400/50 dark:border-slate-700">${r.freq || 0}</td>
+        <td class="px-2 py-1.5 text-center font-excel border-b border-r border-slate-400/50 dark:border-slate-700">${fmtOne(r.pessSer)}</td>
+        <td class="px-2 py-1.5 text-center font-excel border-b border-r border-slate-400/50 dark:border-slate-700">${fmtOne(r.pessFreq)}</td>
+        <td class="px-2 py-1.5 text-center font-excel border-b border-r border-slate-400/50 dark:border-slate-700">${fmtOne(r.pessFuse)}</td>
+        <td class="px-2.5 py-1.5 text-center font-bold border-b border-r border-slate-400/50 dark:border-slate-700 whitespace-nowrap">${r.familia}</td>
+        <td onclick="startProgramacaoCellEdit(this, '${encKey}', 'fuse', false)" title="Clique para editar FUSE"
+          class="px-2 py-1.5 text-center font-bold border-b border-r border-slate-400/50 dark:border-slate-700 ${editableCellClass}">${r.fuse || '-'}</td>
+        <td onclick="startProgramacaoCellEdit(this, '${encKey}', 'freqFlag', false)" title="Clique para editar Freq."
+          class="px-2 py-1.5 text-center font-bold border-b border-r border-slate-400/50 dark:border-slate-700 ${editableCellClass}">${r.freqFlag || '-'}</td>
+        <td onclick="startProgramacaoCellEdit(this, '${encKey}', 'linhaNova', false)" title="Clique para editar Linha Nova"
+          class="px-2 py-1.5 text-center font-excel font-black border-b border-r border-slate-400/50 dark:border-slate-700 ${editableCellClass}">${r.linhaNova}</td>
+        ${weekCells}
+        <td class="px-3 py-1.5 text-right font-excel font-black border-b border-slate-400/60 dark:border-slate-700 bg-white/40 dark:bg-slate-950/40">${r.totalGeral.toLocaleString('pt-BR')}</td>
+      </tr>
+    `;
+  }).join('');
+
+  const grandWeekCells = programacaoWeeksList.map((_, i) => `
+    <td class="px-2 py-2 text-center font-black font-excel border-r border-slate-700">
+      ${weekTotals[i] > 0 ? weekTotals[i].toLocaleString('pt-BR') : ''}
+    </td>
+  `).join('');
+
+  container.innerHTML = `
+    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-sm overflow-hidden">
+      <div class="desktop-matrix-wrapper" style="height: calc(100vh - 76px); max-height: calc(100vh - 76px);">
+        <table class="desktop-matrix-table">
+          <thead>${thRow1}${thRow2}</thead>
+          <tbody>
+            ${tbody}
+            <tr class="bg-slate-900 text-white text-xs font-black">
+              <td colspan="2" class="sticky-col-1 bg-slate-900 px-3 py-2 border-r border-slate-700">TOTAL GERAL PROGRAMAÇÃO</td>
+              <td colspan="12" class="px-2 py-2 border-r border-slate-700"></td>
+              ${grandWeekCells}
+              <td class="px-3 py-2 text-right font-excel text-amber-400">${grandTotalAll.toLocaleString('pt-BR')}</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  `;
+
+  initResizableColumns();
 }

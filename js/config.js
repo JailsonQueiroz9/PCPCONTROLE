@@ -16,7 +16,8 @@ let tabSearchQueries = {
   serigrafia: "",
   retorno: "",
   planoCorte: "",
-  entregaMes: ""
+  entregaMes: "",
+  programacao: ""
 };
 let sortDescending = true;
 let retornoFilterMode = 'todos';
@@ -27,7 +28,8 @@ const tabDateFilters = {
   serigrafia: { start: '', end: '', allDates: [], sortedDates: [] },
   retorno: { start: '', end: '', allDates: [], sortedDates: [] },
   planoCorte: { start: '', end: '', allDates: [], sortedDates: [] },
-  entregaMes: { start: '', end: '', allDates: [], sortedDates: [] }
+  entregaMes: { start: '', end: '', allDates: [], sortedDates: [] },
+  programacao: { start: '', end: '', allDates: [], sortedDates: [] }
 };
 
 let dataApoio = [];
@@ -42,3 +44,17 @@ let selectedApoioModeloFilter = new Set();
 let customColumnWidths = {};
 
 let selectedEntregaMesMonths = new Set();
+
+let dataProgramacao = [];
+let programacaoWeeksList = [];
+let programacaoBrandFilter = 'TODAS';
+
+
+const PROGRAMACAO_OVERRIDES_KEY = "PCP_PROGRAMACAO_OVERRIDES_V1";
+const PROGRAMACAO_ROW_ORDER_KEY = "PCP_PROGRAMACAO_ROW_ORDER_V1";
+let programacaoUserOverrides = {};
+let programacaoCustomRowOrder = [];
+try {
+  programacaoUserOverrides = JSON.parse(localStorage.getItem(PROGRAMACAO_OVERRIDES_KEY) || '{}') || {};
+  programacaoCustomRowOrder = JSON.parse(localStorage.getItem(PROGRAMACAO_ROW_ORDER_KEY) || '[]') || [];
+} catch (e) {}

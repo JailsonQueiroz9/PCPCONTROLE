@@ -1,4 +1,4 @@
-const CACHE_NAME = 'pcp-itb-v9-fast';
+const CACHE_NAME = 'pcp-itb-v16-edit';
 const STATIC_ASSETS = [
   './',
   './index.html',

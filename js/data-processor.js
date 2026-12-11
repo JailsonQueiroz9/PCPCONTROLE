@@ -22,7 +22,8 @@ function prepareApiIndex() {
     serigrafia: new Set(),
     retorno: new Set(),
     planoCorte: new Set(),
-    entregaMes: new Set()
+    entregaMes: new Set(),
+    programacao: new Set()
   };
 
   for (let i = 0, len = rawApiRecords.length; i < len; i++) {
@@ -114,6 +115,7 @@ function prepareApiIndex() {
     if (dPc) dateSets.planoCorte.add(dPc);
 
     if (dtEmbarque) dateSets.entregaMes.add(dtEmbarque);
+    if (dApoio) dateSets.programacao.add(dApoio);
 
     // Métricas consolidadas por modelo
     const modKey = modelo.toUpperCase();
@@ -579,7 +581,221 @@ function rebuildTabData(targetTab = currentTab) {
 
     dataEntregaMes = listEntregaMes;
     sortCurrentDataset();
+    return;
   }
+
+  // 7. PROGRAMAÇÃO (Compila todas as semanas atrasadas em 1 única coluna antes da Semana Atual)
+  if (targetTab === 'programacao') {
+    // Calcula o número da semana ISO atual automaticamente pela data do sistema (hoje)
+    const getCurrentIndustrialWeek = () => {
+      const now = new Date();
+      const d = new Date(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()));
+      const dayNum = d.getUTCDay() || 7;
+      d.setUTCDate(d.getUTCDate() + 4 - dayNum);
+      const yearStart = new Date(Date.UTC(d.getUTCFullYear(), 0, 1));
+      return Math.ceil((((d - yearStart) / 86400000) + 1) / 7);
+    };
+
+    const currentWeekNum = getCurrentIndustrialWeek(); // Ex: 50
+    // A coluna compilada de atraso representa exatamente 1 semana antes da atual (ex: 49 quando atual = 50)
+    const atrasoWeekNum = currentWeekNum > 1 ? (currentWeekNum - 1) : 52;
+    const atrasoWeekLabel = String(atrasoWeekNum);
+    const atrasoWeekKey = 'W_ATRASO';
+
+    const getCanonicalMonthForWeek = (weekNum) => {
+      if (weekNum >= 48 && weekNum <= 53) return { monthIdx: 11, monthName: 'Dezembro', seqOrder: weekNum };
+      if (weekNum >= 44 && weekNum <= 47) return { monthIdx: 10, monthName: 'Novembro', seqOrder: weekNum };
+      if (weekNum >= 1 && weekNum <= 4)   return { monthIdx: 0,  monthName: 'Janeiro',  seqOrder: 100 + weekNum };
+      if (weekNum >= 5 && weekNum <= 8)   return { monthIdx: 1,  monthName: 'Fevereiro',seqOrder: 100 + weekNum };
+      if (weekNum >= 9 && weekNum <= 13)  return { monthIdx: 2,  monthName: 'Março',    seqOrder: 100 + weekNum };
+      if (weekNum >= 14 && weekNum <= 17) return { monthIdx: 3,  monthName: 'Abril',    seqOrder: 100 + weekNum };
+      if (weekNum >= 18 && weekNum <= 22) return { monthIdx: 4,  monthName: 'Maio',     seqOrder: 100 + weekNum };
+      if (weekNum >= 23 && weekNum <= 26) return { monthIdx: 5,  monthName: 'Junho',    seqOrder: 100 + weekNum };
+      if (weekNum >= 27 && weekNum <= 30) return { monthIdx: 6,  monthName: 'Julho',    seqOrder: 100 + weekNum };
+      if (weekNum >= 31 && weekNum <= 35) return { monthIdx: 7,  monthName: 'Agosto',   seqOrder: 100 + weekNum };
+      if (weekNum >= 36 && weekNum <= 39) return { monthIdx: 8,  monthName: 'Setembro', seqOrder: 100 + weekNum };
+      if (weekNum >= 40 && weekNum <= 43) return { monthIdx: 9,  monthName: 'Outubro',  seqOrder: 100 + weekNum };
+      return { monthIdx: 0, monthName: 'Geral', seqOrder: 999 };
+    };
+
+    const currentCanon = getCanonicalMonthForWeek(currentWeekNum);
+    const atrasoCanon = getCanonicalMonthForWeek(atrasoWeekNum);
+
+    // Determina se uma semana é anterior à semana atual considerando virada de ano (ex: atual = 50 -> 1..49 são atrasadas; atual = 2 -> 40..53 e 1 são atrasadas)
+    const isWeekBeforeCurrent = (wNum) => {
+      if (currentWeekNum >= 40) {
+        // Estamos no fim do ano (ex: sem 50): semanas 1..39 são do próximo ano (futuras), semanas 40..(currentWeekNum-1) são atrasadas
+        return wNum >= 40 && wNum < currentWeekNum;
+      } else {
+        // Estamos no início/meio do ano (ex: sem 2..39): semanas >= 40 (ano anterior) ou < currentWeekNum são atrasadas
+        return wNum >= 40 || wNum < currentWeekNum;
+      }
+    };
+
+    const mapProg = new Map();
+    const weeksCatalog = new Map();
+
+    // Garante que a coluna compilada (1 semana antes da atual) sempre exista à esquerda da semana atual
+    weeksCatalog.set(atrasoWeekKey, {
+      weekKey: atrasoWeekKey,
+      weekNum: atrasoWeekNum,
+      weekLabel: atrasoWeekLabel,
+      monthIdx: atrasoCanon.monthIdx,
+      monthName: atrasoCanon.monthName,
+      monthSortKey: String(atrasoCanon.seqOrder >= 100 ? `2026-${String(atrasoCanon.monthIdx + 1).padStart(2, '0')}` : `2025-${String(atrasoCanon.monthIdx + 1).padStart(2, '0')}`),
+      seqOrder: currentCanon.seqOrder - 1,
+      isCompiledAtraso: true
+    });
+
+    const getNumField = (it, keys) => {
+      for (let k = 0; k < keys.length; k++) {
+        const key = keys[k];
+        if (it[key] !== undefined && it[key] !== null && String(it[key]).trim() !== '') {
+          const val = parseNumericValue(it[key]);
+          if (val > 0) return val;
+        }
+      }
+      for (const prop in it) {
+        const norm = prop.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toUpperCase().replace(/[\s_\.]/g, '');
+        for (let k = 0; k < keys.length; k++) {
+          const targetNorm = keys[k].normalize("NFD").replace(/[\u0300-\u036f]/g, "").toUpperCase().replace(/[\s_\.]/g, '');
+          if (norm === targetNorm && it[prop] !== undefined && it[prop] !== null && String(it[prop]).trim() !== '') {
+            return parseNumericValue(it[prop]);
+          }
+        }
+      }
+      return 0;
+    };
+
+    const getStrField = (it, keys, fallback = '') => {
+      for (let k = 0; k < keys.length; k++) {
+        const key = keys[k];
+        if (it[key] !== undefined && it[key] !== null && String(it[key]).trim() !== '') {
+          return String(it[key]).trim();
+        }
+      }
+      for (const prop in it) {
+        const norm = prop.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toUpperCase().replace(/[\s_\.]/g, '');
+        for (let k = 0; k < keys.length; k++) {
+          const targetNorm = keys[k].normalize("NFD").replace(/[\u0300-\u036f]/g, "").toUpperCase().replace(/[\s_\.]/g, '');
+          if (norm === targetNorm && it[prop] !== undefined && it[prop] !== null && String(it[prop]).trim() !== '') {
+            return String(it[prop]).trim();
+          }
+        }
+      }
+      return fallback;
+    };
+
+    const normalizeCabedalBase = (rawMod) => {
+      let s = String(rawMod || '').trim().toUpperCase().replace(/\s+/g, ' ');
+      s = s.replace(/\s+(W|M)$/i, '');
+      return s;
+    };
+
+    for (let i = 0, len = rawApiRecords.length; i < len; i++) {
+      const item = rawApiRecords[i];
+      const idx = item._idx;
+
+      if (idx.abastecido === 'APOIO FINALIZADO' || idx.abastecido.includes('APOIO FINALIZADO')) {
+        continue;
+      }
+
+      if (programacaoBrandFilter && programacaoBrandFilter !== 'TODAS' && idx.marca !== programacaoBrandFilter) {
+        continue;
+      }
+      if (query && !idx.searchBlob.includes(query)) continue;
+
+      const qty = getQtdApoioOnly(item);
+      if (qty <= 0) continue;
+
+      const dateKey = extractItemDate(item, 'apoio') || idx.dtEmbarque;
+      if (dateKey) {
+        const dNum = parseDateToNumber(dateKey);
+        if (dNum < nStart || dNum > nEnd) continue;
+      }
+
+      const rawSem = String(idx.semana || '').replace(/[^0-9]/g, '');
+      const weekNum = rawSem ? parseInt(rawSem, 10) : 0;
+      if (weekNum <= 0) continue;
+
+      const isAtrasada = isWeekBeforeCurrent(weekNum);
+      const targetWeekKey = isAtrasada ? atrasoWeekKey : `W_${String(weekNum).padStart(2, '0')}`;
+
+      if (!isAtrasada && !weeksCatalog.has(targetWeekKey)) {
+        const canon = getCanonicalMonthForWeek(weekNum);
+        const monthSortKey = String(canon.seqOrder >= 100 ? `2026-${String(canon.monthIdx + 1).padStart(2, '0')}` : `2025-${String(canon.monthIdx + 1).padStart(2, '0')}`);
+        weeksCatalog.set(targetWeekKey, {
+          weekKey: targetWeekKey,
+          weekNum,
+          weekLabel: String(weekNum),
+          monthIdx: canon.monthIdx,
+          monthName: canon.monthName,
+          monthSortKey,
+          seqOrder: canon.seqOrder,
+          isCompiledAtraso: false
+        });
+      }
+
+      const marca = idx.marca || 'OUTRAS';
+      const cabedal = normalizeCabedalBase(idx.modelo);
+      const linhaNova = getStrField(item, ['LINHA_NOVA', 'LINHA NOVA', 'LINHANOVA'], idx.apoio || '---');
+      const rowKey = `${marca}|||${cabedal}`;
+
+      let entry = mapProg.get(rowKey);
+      if (!entry) {
+        const fFreq = getStrField(item, ['FREQ_SIM', 'TEM_FREQ', 'FREQ_STATUS'], (parseNumericValue(item.FREQ) > 0 ? 'SIM' : ''));
+        const fFuse = getStrField(item, ['FUSE', 'TEM_FUSE'], (getNumField(item, ['PESS_FUSE', 'PESS._FUSE', 'PESSFUSE']) > 0 ? 'SIM' : ''));
+        const ov = (programacaoUserOverrides && programacaoUserOverrides[rowKey]) || {};
+        entry = {
+          rowKey,
+          marca,
+          cabedal,
+          metaApoio: ov.metaApoio !== undefined ? ov.metaApoio : (getNumField(item, ['META_APOIO', 'META APOIO', 'METAApoio']) || 900),
+          metaSer: ov.metaSer !== undefined ? ov.metaSer : (getNumField(item, ['META_SER', 'META_SERIG', 'META SER', 'META SERIG']) || 960),
+          metaFreq: ov.metaFreq !== undefined ? ov.metaFreq : (getNumField(item, ['META_FREQ', 'META FREQ']) || 900),
+          pessoas: parseNumericValue(getPessApoio(item)),
+          freq: parseNumericValue(item.FREQ),
+          point: getNumField(item, ['POINT', 'PONTOS', 'PONTO']),
+          tempoCorte: getNumField(item, ['TEMPO_CORTE', 'TEMPO CORTE', 'TEMPOCORTE']),
+          tempoCortAutom: getNumField(item, ['TEMPO_CORT_AUTOM', 'TEMPO_CORTE_AUTO', 'TEMPO CORT AUTOM']),
+          tempoApoio: getNumField(item, ['TEMPO_APOIO', 'TEMPO APOIO', 'TEMPOAPOIO']),
+          tempoSerigrafia: getNumField(item, ['TEMPO_SERIGRAFIA', 'TEMPO_SERIG', 'TEMPO SERIGRAFIA']),
+          pessSer: parseNumericValue(item.PINTORES_FINAL || item.PINTORES || getNumField(item, ['PESS_SER', 'PESS._SER'])),
+          pessFreq: getNumField(item, ['PESS_FREQ', 'PESS._FREQ', 'PESSFREQ']),
+          pessFuse: getNumField(item, ['PESS_FUSE', 'PESS._FUSE', 'PESSFUSE']),
+          familia: idx.familia || 'ENSACADO',
+          fuse: ov.fuse !== undefined ? ov.fuse : fFuse,
+          freqFlag: ov.freqFlag !== undefined ? ov.freqFlag : fFreq,
+          linhaNova: ov.linhaNova !== undefined ? ov.linhaNova : linhaNova,
+          linhasSet: new Set([linhaNova]),
+          weeks: Object.create(null),
+          recordsByWeek: Object.create(null),
+          totalGeral: 0
+        };
+        mapProg.set(rowKey, entry);
+      } else {
+        const ovUpd = (programacaoUserOverrides && programacaoUserOverrides[rowKey]) || {};
+        if (ovUpd.linhaNova === undefined && linhaNova && linhaNova !== '---') {
+          entry.linhasSet.add(linhaNova);
+          entry.linhaNova = Array.from(entry.linhasSet).sort(compareApoioKeys)[0];
+        }
+        if (entry.pessoas === 0) entry.pessoas = parseNumericValue(getPessApoio(item));
+        if (entry.freq === 0) entry.freq = parseNumericValue(item.FREQ);
+        if (entry.pessSer === 0) entry.pessSer = parseNumericValue(item.PINTORES_FINAL || item.PINTORES || 0);
+      }
+
+      entry.weeks[targetWeekKey] = (entry.weeks[targetWeekKey] || 0) + qty;
+      entry.totalGeral += qty;
+      if (!entry.recordsByWeek[targetWeekKey]) entry.recordsByWeek[targetWeekKey] = [];
+      entry.recordsByWeek[targetWeekKey].push(item);
+    }
+
+    programacaoWeeksList = Array.from(weeksCatalog.values()).sort((a, b) => a.seqOrder - b.seqOrder);
+
+    dataProgramacao = Array.from(mapProg.values());
+    sortCurrentDataset();
+  }
+
 }
 
 function sortCurrentDataset() {
@@ -601,6 +817,28 @@ function sortCurrentDataset() {
       const cmp = compareApoioKeys(a.apoio, b.apoio);
       if (cmp !== 0) return cmp;
       return String(a.ordem || '').localeCompare(String(b.ordem || ''), undefined, { numeric: true });
+    });
+  } else if (currentTab === 'programacao') {
+    const brandOrder = { 'UMBRO': 1, 'FILA': 2, 'ASICS': 3 };
+    const customOrderMap = new Map();
+    if (Array.isArray(programacaoCustomRowOrder)) {
+      programacaoCustomRowOrder.forEach((k, i) => customOrderMap.set(k, i));
+    }
+    dataProgramacao.sort((a, b) => {
+      const idxA = customOrderMap.has(a.rowKey) ? customOrderMap.get(a.rowKey) : -1;
+      const idxB = customOrderMap.has(b.rowKey) ? customOrderMap.get(b.rowKey) : -1;
+      if (idxA !== -1 && idxB !== -1) return idxA - idxB;
+      if (idxA !== -1) return -1;
+      if (idxB !== -1) return 1;
+      const ba = brandOrder[a.marca] || 9;
+      const bb = brandOrder[b.marca] || 9;
+      if (ba !== bb) return ba - bb;
+      const aNA = (!a.linhaNova || a.linhaNova === '#N/A' || a.linhaNova === '---') ? 1 : 0;
+      const bNA = (!b.linhaNova || b.linhaNova === '#N/A' || b.linhaNova === '---') ? 1 : 0;
+      if (aNA !== bNA) return aNA - bNA;
+      const cmpLinha = compareApoioKeys(a.linhaNova, b.linhaNova);
+      if (cmpLinha !== 0) return cmpLinha;
+      return String(a.cabedal || '').localeCompare(String(b.cabedal || ''), 'pt-BR', { numeric: true });
     });
   } else if (currentTab === 'entregaMes') {
     dataEntregaMes.sort((a, b) => {

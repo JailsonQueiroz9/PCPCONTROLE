@@ -262,7 +262,7 @@ function switchActiveTab(tabName) {
   if (currentTab === tabName) return;
   currentTab = tabName;
 
-  const tabs = ['planoCorte', 'corte', 'serigrafia', 'apoio', 'retorno', 'entregaMes'];
+  const tabs = ['planoCorte', 'corte', 'serigrafia', 'apoio', 'retorno', 'entregaMes', 'programacao'];
   const inactiveDesk = "w-full flex items-center space-x-2.5 px-3 py-2.5 rounded-xl font-semibold text-xs text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer transition text-left";
   const activeDesk = "w-full flex items-center space-x-2.5 px-3 py-2.5 rounded-xl font-bold text-xs bg-blue-600 text-white shadow-xs cursor-pointer transition text-left";
 
@@ -281,6 +281,7 @@ function switchActiveTab(tabName) {
       retorno: "bg-teal-600 shadow-teal-600/30",
       planoCorte: "bg-indigo-600 shadow-indigo-600/30",
       entregaMes: "bg-rose-600 shadow-rose-600/30",
+      programacao: "bg-amber-600 shadow-amber-600/30",
       apoio: "bg-blue-600 shadow-blue-600/30"
     };
     logo.className = `w-9 h-9 rounded-xl ${badgeColors[tabName] || badgeColors.apoio} flex items-center justify-center font-black text-white text-xs tracking-wider shadow-md flex-shrink-0`;
@@ -341,5 +342,11 @@ function onPlanoCorteFilterChange() {
   pcFilterStatusCorte = sc ? sc.value : 'TODOS';
   pcFilterStatusFinal = sf ? sf.value : 'TODOS';
   rebuildTabData(currentTab);
+  scheduleTabRender(false);
+}
+
+function onProgramacaoBrandChange(val) {
+  programacaoBrandFilter = val || 'TODAS';
+  rebuildTabData('programacao');
   scheduleTabRender(false);
 }

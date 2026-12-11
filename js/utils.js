@@ -541,3 +541,22 @@ function initResizableColumns(tableSelector = '.desktop-matrix-table') {
     });
   }
 }
+
+function getQtdApoioOnly(item) {
+  if (!item) return 0;
+  const directKeys = ['QTD._APOIO', 'QTD_APOIO', 'QTD. APOIO', 'Qtd._Apoio', 'Qtd_Apoio', 'Qtd. Apoio', 'QTDAPOIO'];
+  for (const k of directKeys) {
+    if (item[k] !== undefined && item[k] !== null && String(item[k]).trim() !== '') {
+      const n = parseNumericValue(item[k]);
+      if (n > 0) return n;
+    }
+  }
+  for (const key in item) {
+    const norm = key.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toUpperCase().replace(/[\s_\.]/g, '');
+    if (norm === 'QTDAPOIO') {
+      const n = parseNumericValue(item[key]);
+      if (n > 0) return n;
+    }
+  }
+  return 0;
+}

@@ -11,7 +11,8 @@ const EXPORT_TAB_OPTIONS = [
   { id: 'serigrafia', label: 'Visão Serigrafia', desc: 'Programação das linhas de serigrafia' },
   { id: 'apoio', label: 'Visão Apoio', desc: 'Sequenciamento diário das linhas de apoio' },
   { id: 'retorno', label: 'Retorno', desc: 'Retorno do alinhamento (ENF e SERIG)' },
-  { id: 'entregaMes', label: 'Entrega do Mês', desc: 'Consolidado mensal por status, marca e embarque' }
+  { id: 'entregaMes', label: 'Entrega do Mês', desc: 'Consolidado mensal por status, marca e embarque' },
+  { id: 'programacao', label: 'Programação', desc: 'Grade consolidada por marca, cabedal, tempos e semanas' }
 ];
 
 function openExportTabModal(mode = 'print') {
@@ -107,6 +108,77 @@ function buildConsolidatedTableHtml(targetTab = currentTab) {
   const isCorte = (targetTab === 'corte');
   const isSerig = (targetTab === 'serigrafia');
   const isRetorno = (targetTab === 'retorno');
+
+
+  if (targetTab === 'programacao') {
+    const weekTotals = new Float64Array(programacaoWeeksList.length);
+    let grandTotal = 0;
+
+    const bodyRows = dataProgramacao.map(r => {
+      grandTotal += r.totalGeral;
+      const wCells = programacaoWeeksList.map((w, i) => {
+        const val = r.weeks[w.weekKey] || 0;
+        weekTotals[i] += val;
+        return `<td>${val > 0 ? val : ''}</td>`;
+      }).join('');
+
+      return `
+        <tr>
+          <td>${r.marca}</td>
+          <td style="text-align:left; font-weight:bold;">${r.cabedal}</td>
+          <td>${r.metaApoio}</td>
+          <td>${r.metaSer}</td>
+          <td>${r.metaFreq}</td>
+          <td>${r.pessoas}</td>
+          <td>${r.freq}</td>
+          <td>${r.pessSer}</td>
+          <td>${r.pessFreq}</td>
+          <td>${r.pessFuse}</td>
+          <td>${r.familia}</td>
+          <td>${r.fuse}</td>
+          <td>${r.freqFlag}</td>
+          <td>${r.linhaNova}</td>
+          ${wCells}
+          <td style="font-weight:bold;">${r.totalGeral}</td>
+        </tr>
+      `;
+    }).join('');
+
+    const grandCells = programacaoWeeksList.map((_, i) => `<td>${weekTotals[i] > 0 ? weekTotals[i] : ''}</td>`).join('');
+
+    return `
+      <table>
+        <thead>
+          <tr>
+            <th>MARCA</th>
+            <th style="text-align:left;">CABEDAL</th>
+            <th>META APOIO</th>
+            <th>META SER.</th>
+            <th>META FREQ.</th>
+            <th>PESSOAS</th>
+            <th>FREQ</th>
+            <th>PESS. SER.</th>
+            <th>PESS. FREQ.</th>
+            <th>PESS. FUSE</th>
+            <th>FAMÍLIA</th>
+            <th>FUSE</th>
+            <th>FREQ.</th>
+            <th>LINHA NOVA</th>
+            ${programacaoWeeksList.map(w => `<th>${w.monthName.slice(0,3)} - S${w.weekLabel}</th>`).join('')}
+            <th>GERAL</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${bodyRows}
+          <tr class="grandtotal">
+            <td colspan="14" style="text-align:left;">TOTAL GERAL PROGRAMAÇÃO</td>
+            ${grandCells}
+            <td>${grandTotal}</td>
+          </tr>
+        </tbody>
+      </table>
+    `;
+  }
 
   if (targetTab === 'entregaMes') {
     const monthsMap = new Map();
@@ -539,7 +611,8 @@ function handlePrintDocument(targetTab = currentTab) {
     serigrafia: "MAPA DE PRODUÇÃO - VISÃO SERIGRAFIA",
     apoio: "MAPA DE PRODUÇÃO - VISÃO APOIO",
     retorno: "MAPA DE PRODUÇÃO - RETORNO DO ALINHAMENTO",
-    entregaMes: "MAPA DE PRODUÇÃO - ENTREGA DO MÊS"
+    entregaMes: "MAPA DE PRODUÇÃO - ENTREGA DO MÊS",
+    programacao: "MAPA DE PRODUÇÃO - PROGRAMAÇÃO"
   };
   const pageTitle = titlesMap[targetTab] || "MAPA DE PRODUÇÃO - PCP";
 
