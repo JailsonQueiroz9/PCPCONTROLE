@@ -1,62 +1,68 @@
-/* Estilos Globais e Utilitários - Controle PCP ITB */
+/* Estilos Customizados - Controle PCP ITB (Alta Performance) */
+
+* {
+  -webkit-tap-highlight-color: transparent;
+}
 
 body {
   font-family: 'Inter', system-ui, -apple-system, sans-serif;
-  touch-action: manipulation;
-  -webkit-tap-highlight-color: transparent;
-  padding-top: env(safe-area-inset-top);
-  padding-bottom: env(safe-area-inset-bottom);
+  overflow-x: hidden;
 }
 
 .font-excel {
-  font-family: 'Roboto Mono', ui-monospace, monospace;
+  font-family: 'Roboto Mono', monospace;
+  font-variant-numeric: tabular-nums;
 }
 
+/* Ocultar barra de rolagem horizontal nos chips mobile */
 .no-scrollbar::-webkit-scrollbar {
   display: none;
 }
-
 .no-scrollbar {
   -ms-overflow-style: none;
   scrollbar-width: none;
 }
 
-::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
-}
-
-::-webkit-scrollbar-track {
-  background: transparent;
-}
-
-::-webkit-scrollbar-thumb {
-  background: #64748b;
-  border-radius: 4px;
-}
-
-::-webkit-scrollbar-thumb:hover {
-  background: #475569;
-}
-
-@keyframes spinGear {
-  from {
-    transform: rotate(0deg);
-  }
-  to {
-    transform: rotate(360deg);
-  }
+/* Animações suaves aceleradas por GPU */
+@keyframes spinSlow {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
 }
 
 .animate-spin-custom {
-  animation: spinGear 1.3s linear infinite;
+  animation: spinSlow 0.85s linear infinite;
 }
 
-/* Transição suave automática entre Cards e Matriz PC */
-@keyframes fadeSlideUp {
+/* Animação de Batimento Cardíaco no ícone PCP */
+@keyframes pcpHeartbeat {
+  0%   { transform: scale(1); }
+  14%  { transform: scale(1.10); }
+  28%  { transform: scale(1); }
+  42%  { transform: scale(1.07); }
+  70%  { transform: scale(1); }
+  100% { transform: scale(1); }
+}
+
+@keyframes pcpRingWave {
+  0%   { transform: scale(0.96); opacity: 0.45; }
+  50%  { transform: scale(1.08); opacity: 0.15; }
+  100% { transform: scale(0.96); opacity: 0.45; }
+}
+
+.pcp-heartbeat {
+  animation: pcpHeartbeat 1.45s ease-in-out infinite;
+  will-change: transform;
+}
+
+.pcp-ring-pulse {
+  animation: pcpRingWave 1.45s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+@keyframes viewFadeIn {
   from {
     opacity: 0;
-    transform: translateY(8px);
+    transform: translateY(4px);
   }
   to {
     opacity: 1;
@@ -65,15 +71,18 @@ body {
 }
 
 .view-transition-enter {
-  animation: fadeSlideUp 0.28s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  animation: viewFadeIn 0.16s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  will-change: opacity, transform;
 }
 
-/* Tabela Matriz Desktop (Sticky Headers e Colunas Fixas) */
+/* Container da Matriz Desktop com rolagem suave */
 .desktop-matrix-wrapper {
   width: 100%;
-  max-height: calc(100vh - 185px);
+  height: calc(100vh - 168px);
+  max-height: calc(100vh - 168px);
   overflow: auto;
   position: relative;
+  contain: layout style;
 }
 
 .desktop-matrix-table {
@@ -106,6 +115,7 @@ body {
   background-color: #1e293b;
 }
 
+/* Colunas fixas à esquerda (Apoio e Modelo) */
 .sticky-col-1 {
   position: sticky;
   left: 0;
@@ -116,6 +126,7 @@ body {
   position: sticky;
   left: 76px;
   z-index: 15;
+  box-shadow: 3px 0 6px -2px rgba(15, 23, 42, 0.12);
 }
 
 .desktop-matrix-table thead th.sticky-col-1,
@@ -124,49 +135,50 @@ body {
   background-color: #0f172a;
 }
 
-/* Alça de Redimensionamento Manual das Colunas (Ajustar e Encolher) */
+/* Virtualização nativa CSS: pula pintura de linhas/cards fora da tela */
+.desktop-matrix-table tbody tr,
+#cardsFeedContainer > section,
+#cardsFeedContainer > div {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 34px;
+}
+
+#cardsFeedContainer > section {
+  contain-intrinsic-size: auto 520px;
+}
+
+/* Alça de redimensionamento de colunas */
 .col-resizer {
   position: absolute;
   top: 0;
   right: 0;
-  width: 7px;
+  width: 5px;
   height: 100%;
   cursor: col-resize;
+  user-select: none;
   z-index: 45;
-  transition: background-color 0.15s ease;
 }
 
 .col-resizer:hover,
 .col-resizer.resizing {
-  background-color: #3b82f6;
+  background-color: rgba(59, 130, 246, 0.7);
 }
 
+/* Impressão limpa */
 @media print {
-  @page {
-    size: A4 landscape;
-    margin: 4mm 3mm;
+  .no-print {
+    display: none !important;
   }
-
   body {
     background: #ffffff !important;
     color: #000000 !important;
-    -webkit-print-color-adjust: exact !important;
-    print-color-adjust: exact !important;
   }
-
-  header,
-  .no-print,
-  #dateModal,
-  #detailSidebar,
-  #sidebarBackdrop,
-  #kpiContainer,
-  #searchBarArea {
-    display: none !important;
-  }
-
-  main {
-    padding: 0 !important;
-    margin: 0 !important;
+  .desktop-matrix-wrapper {
+    max-height: none !important;
     overflow: visible !important;
+  }
+  .desktop-matrix-table tbody tr,
+  #cardsFeedContainer > section {
+    content-visibility: visible !important;
   }
 }

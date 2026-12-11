@@ -157,18 +157,33 @@ function renderCurrentTab() {
     }
   }
 
-  // Exibe a caixa seletora APENAS na aba Plano de Corte
+  // Exibe a caixa seletora de Apoio/Modelo no Plano de Corte e a caixa seletora de Meses na Entrega do Mês
   const selectorWrapper = document.getElementById('apoioModeloSelectorWrapper');
+  const monthSelectorWrapper = document.getElementById('entregaMesMonthSelectorWrapper');
   const searchInputWrapper = document.getElementById('searchInput')?.parentElement;
+
   if (selectorWrapper) {
     if (currentTab === 'planoCorte') {
       selectorWrapper.classList.remove('hidden');
-      if (searchInputWrapper) searchInputWrapper.className = "relative flex-1 sm:w-72 z-20";
     } else {
       selectorWrapper.classList.add('hidden');
       document.getElementById('apoioModeloDropdown')?.classList.add('hidden');
-      if (searchInputWrapper) searchInputWrapper.className = "relative flex-1 sm:w-96 z-20";
     }
+  }
+
+  if (monthSelectorWrapper) {
+    if (currentTab === 'entregaMes') {
+      monthSelectorWrapper.classList.remove('hidden');
+    } else {
+      monthSelectorWrapper.classList.add('hidden');
+      document.getElementById('entregaMesMonthDropdown')?.classList.add('hidden');
+    }
+  }
+
+  if (searchInputWrapper) {
+    searchInputWrapper.className = (currentTab === 'planoCorte' || currentTab === 'entregaMes')
+      ? "relative flex-1 sm:w-72 z-20"
+      : "relative flex-1 sm:w-96 z-20";
   }
 
   if (currentTab === 'entregaMes') {
@@ -2121,10 +2136,14 @@ function renderTabEntregaMes() {
         ? `<span title="Fora de Quadro (OP ainda não oficializada no corte)" class="px-2 py-0.5 rounded bg-amber-100 text-amber-800 dark:bg-amber-950/90 dark:text-amber-300 border border-amber-300 dark:border-amber-800 text-[10px] font-extrabold">${r.ordem}</span>`
         : `<span class="font-mono font-bold text-slate-900 dark:text-white">${r.ordem}</span>`;
 
+      const brandInfo = brandPalette[r.marca] || brandPalette['OUTRAS'];
+      const marcaBadgeHtml = `<span class="px-2 py-0.5 rounded text-[10px] font-black tracking-wide ${brandInfo.badge}">${r.marca}</span>`;
+
       return `
         <tr onclick="openPlanoCorteOpSidebar(${r.rawIndex})" title="Clique para ver detalhes da OP ${r.ordem}"
           class="bg-white dark:bg-slate-900 hover:bg-blue-50/70 dark:hover:bg-slate-800/80 transition text-xs cursor-pointer">
           <td class="px-3 py-1.5 text-center font-excel font-bold text-slate-800 dark:text-slate-200 border-b border-r border-slate-200 dark:border-slate-800 whitespace-nowrap">${formatEmbarqueCurto(r.dtEmbarque)}</td>
+          <td class="px-2.5 py-1.5 text-center border-b border-r border-slate-200 dark:border-slate-800 whitespace-nowrap">${marcaBadgeHtml}</td>
           <td class="px-2.5 py-1.5 text-center font-excel font-bold text-slate-700 dark:text-slate-300 border-b border-r border-slate-200 dark:border-slate-800 whitespace-nowrap">${r.semana}</td>
           <td class="px-3 py-1.5 text-center font-mono font-bold text-slate-800 dark:text-slate-200 border-b border-r border-slate-200 dark:border-slate-800 whitespace-nowrap">${r.lote}</td>
           <td class="px-3 py-1.5 text-center border-b border-r border-slate-200 dark:border-slate-800 whitespace-nowrap">${ordemHtml}</td>
@@ -2203,6 +2222,7 @@ function renderTabEntregaMes() {
             <thead>
               <tr class="bg-slate-900 text-white text-[10px] uppercase tracking-wider">
                 <th class="px-3 py-2.5 text-center border-b border-r border-slate-700 whitespace-nowrap">Dt_Embarque</th>
+                <th class="px-2.5 py-2.5 text-center border-b border-r border-slate-700 whitespace-nowrap">Marca</th>
                 <th class="px-2.5 py-2.5 text-center border-b border-r border-slate-700 whitespace-nowrap">Semana</th>
                 <th class="px-3 py-2.5 text-center border-b border-r border-slate-700 whitespace-nowrap">Lote (Cor do Talão)</th>
                 <th class="px-3 py-2.5 text-center border-b border-r border-slate-700 whitespace-nowrap">Ordem</th>
@@ -2216,7 +2236,7 @@ function renderTabEntregaMes() {
             <tbody>
               ${tableRowsHtml}
               <tr class="bg-slate-200/90 dark:bg-slate-800 text-slate-900 dark:text-white text-xs font-black">
-                <td colspan="8" class="px-3 py-2 text-left border-r border-slate-300 dark:border-slate-700">Total Geral (${group.title})</td>
+                <td colspan="9" class="px-3 py-2 text-left border-r border-slate-300 dark:border-slate-700">Total Geral (${group.title})</td>
                 <td class="px-3 py-2 text-right font-excel text-blue-700 dark:text-blue-300">${monthTotal.toLocaleString('pt-BR')}</td>
               </tr>
             </tbody>
@@ -2227,4 +2247,125 @@ function renderTabEntregaMes() {
   }).join('');
 
   container.innerHTML = htmlBlocks;
+}
+
+/**
+ * CAIXA SELETORA MULTI-SELEÇÃO DE MESES (ABA ENTREGA DO MÊS)
+ */
+function toggleEntregaMesMonthDropdown(event) {
+  if (event) event.stopPropagation();
+  const dd = document.getElementById('entregaMesMonthDropdown');
+  if (!dd) return;
+  const isHidden = dd.classList.contains('hidden');
+  if (isHidden) {
+    dd.classList.remove('hidden');
+    renderEntregaMesMonthDropdownList();
+  } else {
+    dd.classList.add('hidden');
+  }
+}
+
+function getAvailableEntregaMesMonths() {
+  const mesesNomes = [
+    'JANEIRO', 'FEVEREIRO', 'MARÇO', 'ABRIL', 'MAIO', 'JUNHO',
+    'JULHO', 'AGOSTO', 'SETEMBRO', 'OUTUBRO', 'NOVEMBRO', 'DEZEMBRO'
+  ];
+  const monthsMap = new Map();
+
+  for (let i = 0, len = rawApiRecords.length; i < len; i++) {
+    const item = rawApiRecords[i];
+    const dtEmbarque = item._idx?.dtEmbarque || getStrictCleanDate(item.DT_EMBARQUE || item.DATA_EMBARQUE || item.EMBARQUE || '');
+    if (!dtEmbarque) continue;
+
+    const abastecido = item._idx?.abastecido || String(item['STATUS_DA_OPERAÇÃO_042'] || item.STATUS_DA_OPERACAO_042 || '').trim().toUpperCase();
+    if (abastecido === 'APOIO FINALIZADO' || abastecido.includes('APOIO FINALIZADO')) continue;
+
+    const qtd = parseNumericValue(item.QTD_PROGRAMADA || item['QTD._APOIO'] || item.QTD_A_CORTAR);
+    if (qtd <= 0) continue;
+
+    const parts = dtEmbarque.split('/');
+    const mesIdx = parseInt(parts[1], 10) - 1;
+    const anoStr = parts[2] && parts[2].length === 2 ? `20${parts[2]}` : (parts[2] || '2026');
+    const key = `${anoStr}-${String(mesIdx + 1).padStart(2, '0')}`;
+    const label = mesIdx >= 0 && mesIdx < 12 ? `${mesesNomes[mesIdx]} / ${anoStr}` : key;
+    const shortLabel = mesIdx >= 0 && mesIdx < 12 ? mesesNomes[mesIdx] : key;
+
+    if (!monthsMap.has(key)) {
+      monthsMap.set(key, { key, label, shortLabel, totalPares: 0, totalOps: 0 });
+    }
+    const entry = monthsMap.get(key);
+    entry.totalPares += qtd;
+    entry.totalOps += 1;
+  }
+
+  return Array.from(monthsMap.values()).sort((a, b) => a.key.localeCompare(b.key));
+}
+
+function renderEntregaMesMonthDropdownList() {
+  const listEl = document.getElementById('entregaMesMonthOptionsList');
+  if (!listEl) return;
+
+  const options = getAvailableEntregaMesMonths();
+  if (options.length === 0) {
+    listEl.innerHTML = `<div class="py-4 text-center text-xs text-slate-400">Nenhum mês disponível.</div>`;
+    return;
+  }
+
+  listEl.innerHTML = options.map(opt => {
+    const checked = selectedEntregaMesMonths.has(opt.key);
+    return `
+      <label class="flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer text-xs select-none transition">
+        <div class="flex items-center space-x-2 min-w-0">
+          <input type="checkbox" ${checked ? 'checked' : ''} onchange="toggleEntregaMesMonthOption('${opt.key}')"
+            class="w-3.5 h-3.5 rounded accent-rose-600 cursor-pointer flex-shrink-0">
+          <span class="truncate font-extrabold text-slate-800 dark:text-slate-200">${opt.label}</span>
+        </div>
+        <span class="text-[10.5px] font-excel font-bold text-slate-500 dark:text-slate-400 whitespace-nowrap">
+          ${opt.totalPares.toLocaleString('pt-BR')} prs
+        </span>
+      </label>
+    `;
+  }).join('');
+}
+
+function toggleEntregaMesMonthOption(monthKey) {
+  if (selectedEntregaMesMonths.has(monthKey)) {
+    selectedEntregaMesMonths.delete(monthKey);
+  } else {
+    selectedEntregaMesMonths.add(monthKey);
+  }
+  updateEntregaMesMonthSelectorBadge();
+  rebuildTabData('entregaMes');
+  renderCurrentTab();
+}
+
+function clearEntregaMesMonthFilter() {
+  selectedEntregaMesMonths.clear();
+  updateEntregaMesMonthSelectorBadge();
+  renderEntregaMesMonthDropdownList();
+  rebuildTabData('entregaMes');
+  renderCurrentTab();
+}
+
+function updateEntregaMesMonthSelectorBadge() {
+  const badge = document.getElementById('entregaMesMonthSelectorBadge');
+  const label = document.getElementById('entregaMesMonthSelectorLabel');
+  const count = selectedEntregaMesMonths.size;
+
+  if (badge && label) {
+    if (count > 0) {
+      badge.textContent = count;
+      badge.classList.remove('hidden');
+      if (count === 1) {
+        const onlyKey = Array.from(selectedEntregaMesMonths)[0];
+        const found = getAvailableEntregaMesMonths().find(o => o.key === onlyKey);
+        label.textContent = found ? found.shortLabel : onlyKey;
+      } else {
+        label.textContent = `${count} Meses`;
+      }
+    } else {
+      badge.classList.add('hidden');
+      label.textContent = 'Todos os Meses';
+    }
+  }
 }

@@ -1,13 +1,185 @@
 /**
- * Geração de Relatórios Consolidados (Impressão e Excel)
+ * Geração de Relatórios Consolidados (Impressão e Excel) com Seletor de Aba
  */
 
-function buildConsolidatedTableHtml() {
-  const isCorte = (currentTab === 'corte');
-  const isSerig = (currentTab === 'serigrafia');
-  const isRetorno = (currentTab === 'retorno');
+let pendingExportMode = 'print';
+let selectedExportTab = 'planoCorte';
 
-  if (currentTab === 'planoCorte') {
+const EXPORT_TAB_OPTIONS = [
+  { id: 'planoCorte', label: 'Plano de Corte', desc: 'Matriz completa de ordens, apoio e follow' },
+  { id: 'corte', label: 'Visão Corte', desc: 'Balanço diário de corte automático e ponte' },
+  { id: 'serigrafia', label: 'Visão Serigrafia', desc: 'Programação das linhas de serigrafia' },
+  { id: 'apoio', label: 'Visão Apoio', desc: 'Sequenciamento diário das linhas de apoio' },
+  { id: 'retorno', label: 'Retorno', desc: 'Retorno do alinhamento (ENF e SERIG)' },
+  { id: 'entregaMes', label: 'Entrega do Mês', desc: 'Consolidado mensal por status, marca e embarque' }
+];
+
+function openExportTabModal(mode = 'print') {
+  pendingExportMode = mode;
+  selectedExportTab = currentTab || 'planoCorte';
+
+  const modal = document.getElementById('exportTabSelectModal');
+  const titleEl = document.getElementById('exportModalTitle');
+  const iconBox = document.getElementById('exportModalIconBox');
+  const confirmBtn = document.getElementById('exportModalConfirmBtn');
+  const listEl = document.getElementById('exportTabOptionsList');
+
+  if (!modal || !listEl) return;
+
+  if (mode === 'excel') {
+    if (titleEl) titleEl.textContent = 'Exportar para Excel';
+    if (iconBox) {
+      iconBox.className = 'w-7 h-7 rounded-lg bg-emerald-50 text-emerald-600 dark:bg-emerald-950/80 dark:text-emerald-400 flex items-center justify-center';
+      iconBox.innerHTML = `<svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg>`;
+    }
+    if (confirmBtn) {
+      confirmBtn.textContent = 'Baixar Excel (.xls)';
+      confirmBtn.className = 'px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs cursor-pointer shadow-xs';
+    }
+  } else {
+    if (titleEl) titleEl.textContent = 'Imprimir Mapa';
+    if (iconBox) {
+      iconBox.className = 'w-7 h-7 rounded-lg bg-indigo-50 text-indigo-600 dark:bg-indigo-950/80 dark:text-indigo-400 flex items-center justify-center';
+      iconBox.innerHTML = `<svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"></path></svg>`;
+    }
+    if (confirmBtn) {
+      confirmBtn.textContent = 'Imprimir Agora';
+      confirmBtn.className = 'px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs cursor-pointer shadow-xs';
+    }
+  }
+
+  listEl.innerHTML = EXPORT_TAB_OPTIONS.map(opt => {
+    const isChecked = (opt.id === selectedExportTab);
+    const activeBorder = isChecked
+      ? 'border-blue-500 bg-blue-50/60 dark:bg-blue-950/30'
+      : 'border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800/60';
+    const currentBadge = (opt.id === currentTab)
+      ? `<span class="px-1.5 py-0.5 rounded bg-blue-100 text-blue-700 dark:bg-blue-900/70 dark:text-blue-300 text-[9px] font-extrabold">Aba atual</span>`
+      : '';
+
+    return `
+      <label onclick="selectExportTabOption('${opt.id}')"
+        class="flex items-start space-x-2.5 p-2.5 rounded-xl border ${activeBorder} cursor-pointer transition select-none">
+        <input type="radio" name="exportTabRadio" value="${opt.id}" ${isChecked ? 'checked' : ''}
+          class="mt-0.5 w-3.5 h-3.5 accent-blue-600 cursor-pointer flex-shrink-0">
+        <div class="flex-1 min-w-0">
+          <div class="flex items-center justify-between gap-1">
+            <span class="font-extrabold text-slate-900 dark:text-white text-xs">${opt.label}</span>
+            ${currentBadge}
+          </div>
+          <span class="text-[10.5px] text-slate-500 dark:text-slate-400 block truncate mt-0.5">${opt.desc}</span>
+        </div>
+      </label>
+    `;
+  }).join('');
+
+  modal.classList.remove('hidden');
+}
+
+function selectExportTabOption(tabId) {
+  selectedExportTab = tabId;
+  openExportTabModal(pendingExportMode);
+}
+
+function closeExportTabModal() {
+  const modal = document.getElementById('exportTabSelectModal');
+  if (modal) modal.classList.add('hidden');
+}
+
+function confirmExportTabSelection() {
+  const chosenTab = selectedExportTab || currentTab;
+  const mode = pendingExportMode;
+  closeExportTabModal();
+
+  // Garante que os dados da aba escolhida estejam processados mesmo sem ter aberto a aba antes
+  if (typeof rebuildTabData === 'function') {
+    rebuildTabData(chosenTab);
+  }
+
+  if (mode === 'excel') {
+    exportToExcelStyled(chosenTab);
+  } else {
+    handlePrintDocument(chosenTab);
+  }
+}
+
+function buildConsolidatedTableHtml(targetTab = currentTab) {
+  const isCorte = (targetTab === 'corte');
+  const isSerig = (targetTab === 'serigrafia');
+  const isRetorno = (targetTab === 'retorno');
+
+  if (targetTab === 'entregaMes') {
+    const monthsMap = new Map();
+    dataEntregaMes.forEach(r => {
+      if (!monthsMap.has(r.monthSortKey)) {
+        monthsMap.set(r.monthSortKey, { title: r.monthTitle, rows: [] });
+      }
+      monthsMap.get(r.monthSortKey).rows.push(r);
+    });
+
+    const sortedMonthKeys = Array.from(monthsMap.keys()).sort();
+    if (sortedMonthKeys.length === 0) {
+      return `<table><tbody><tr><td>Nenhum registro encontrado para Entrega do Mês.</td></tr></tbody></table>`;
+    }
+
+    return sortedMonthKeys.map(mKey => {
+      const group = monthsMap.get(mKey);
+      const rows = [...group.rows].sort((a, b) => {
+        if (a.dateNum !== b.dateNum) return a.dateNum - b.dateNum;
+        return String(a.ordem).localeCompare(String(b.ordem), undefined, { numeric: true });
+      });
+
+      let monthTotal = 0;
+      const bodyRows = rows.map(r => {
+        monthTotal += r.qtd;
+        const isFalta = r.abastecido.includes('FALTA CORTAR');
+        const rowStyle = isFalta ? ' style="color:#dc2626; font-weight:bold;"' : '';
+        return `
+          <tr>
+            <td>${formatEmbarqueCurto(r.dtEmbarque)}</td>
+            <td style="font-weight:bold;">${r.marca}</td>
+            <td>${r.semana}</td>
+            <td style="font-weight:bold;">${r.lote}</td>
+            <td style="font-weight:bold;">${r.ordem}</td>
+            <td style="text-align:left; font-weight:bold;">${r.nomeProduto}</td>
+            <td style="text-align:left;">${r.modelo}</td>
+            <td style="text-align:left;"${rowStyle}>${r.abastecido}</td>
+            <td style="text-align:left;">${r.retornoMp}</td>
+            <td style="text-align:right; font-weight:bold;"${rowStyle}>${r.qtd}</td>
+          </tr>
+        `;
+      }).join('');
+
+      return `
+        <h3 style="margin: 10px 0 4px 0; font-size: 11px; text-transform: uppercase;">${group.title} - TOTAL DE ${monthTotal.toLocaleString('pt-BR')} PARES</h3>
+        <table style="margin-bottom: 14px;">
+          <thead>
+            <tr>
+              <th>DT_EMBARQUE</th>
+              <th>MARCA</th>
+              <th>SEMANA</th>
+              <th>LOTE (COR DO TALÃO)</th>
+              <th>ORDEM</th>
+              <th style="text-align:left;">NOME PRODUTO</th>
+              <th style="text-align:left;">MODELO</th>
+              <th style="text-align:left;">ABASTECIDO</th>
+              <th style="text-align:left;">RETORNO DE FATURAMENTO MP / DATA DE CHEGADA MP</th>
+              <th style="text-align:right;">QTD.</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${bodyRows}
+            <tr class="grandtotal">
+              <td colspan="9" style="text-align:left;">TOTAL GERAL (${group.title})</td>
+              <td style="text-align:right;">${monthTotal}</td>
+            </tr>
+          </tbody>
+        </table>
+      `;
+    }).join('');
+  }
+
+  if (targetTab === 'planoCorte') {
     const groupsMap = new Map();
     dataPlanoCorte.forEach(r => {
       if (!groupsMap.has(r.apoio)) groupsMap.set(r.apoio, []);
@@ -360,13 +532,18 @@ function buildConsolidatedTableHtml() {
   }
 }
 
-function handlePrintDocument() {
-  let pageTitle = "MAPA DE PRODUÇÃO - APOIO";
-  if (currentTab === 'corte') pageTitle = "MAPA DE PRODUÇÃO - VISÃO CORTE";
-  if (currentTab === 'serigrafia') pageTitle = "MAPA DE PRODUÇÃO - VISÃO SERIGRAFIA";
-  if (currentTab === 'retorno') pageTitle = "MAPA DE PRODUÇÃO - RETORNO DO ALINHAMENTO";
+function handlePrintDocument(targetTab = currentTab) {
+  const titlesMap = {
+    planoCorte: "MAPA DE PRODUÇÃO - PLANO DE CORTE",
+    corte: "MAPA DE PRODUÇÃO - VISÃO CORTE",
+    serigrafia: "MAPA DE PRODUÇÃO - VISÃO SERIGRAFIA",
+    apoio: "MAPA DE PRODUÇÃO - VISÃO APOIO",
+    retorno: "MAPA DE PRODUÇÃO - RETORNO DO ALINHAMENTO",
+    entregaMes: "MAPA DE PRODUÇÃO - ENTREGA DO MÊS"
+  };
+  const pageTitle = titlesMap[targetTab] || "MAPA DE PRODUÇÃO - PCP";
 
-  const tableContentHtml = buildConsolidatedTableHtml();
+  const tableContentHtml = buildConsolidatedTableHtml(targetTab);
   const printWindow = window.open('', '_blank');
   if (!printWindow) {
     window.print();
@@ -393,6 +570,7 @@ function handlePrintDocument() {
           print-color-adjust: exact !important;
         }
         h2 { font-size: 10px; margin: 0 0 5px 0; text-transform: uppercase; font-weight: 800; }
+        h3 { font-size: 8.5px; margin: 8px 0 3px 0; text-transform: uppercase; font-weight: 800; }
         table { width: 100%; border-collapse: collapse; font-family: "Courier New", Courier, monospace; }
         th { background-color: #0f172a !important; color: #ffffff !important; padding: 2.5px 2px; border: 1px solid #334155; font-size: 6.5px; text-align: center; font-weight: bold; }
         td { border: 1px solid #cbd5e1; padding: 2px 2px; text-align: center; font-size: 7px; white-space: nowrap; }
@@ -418,8 +596,8 @@ function handlePrintDocument() {
   }, 350);
 }
 
-function exportToExcelStyled() {
-  const tableHtml = buildConsolidatedTableHtml();
+function exportToExcelStyled(targetTab = currentTab) {
+  const tableHtml = buildConsolidatedTableHtml(targetTab);
   const excelDocument = `
     <html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel" xmlns="http://www.w3.org/TR/REC-html40">
     <head>
@@ -440,39 +618,11 @@ function exportToExcelStyled() {
     </html>
   `;
 
-  const blob = new Blob(['\ufeff' + excelDocument], { type: 'application/vnd.ms-excel;charset=utf-8' });
+  const blob = new Blob(['﻿' + excelDocument], { type: 'application/vnd.ms-excel;charset=utf-8' });
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
-  a.download = `controle_pcp_${currentTab}_${new Date().toISOString().slice(0, 10)}.xls`;
-  document.body.appendChild(a);
-  a.click();
-  document.body.removeChild(a);
-}
-
-function exportPlanoCorteCSV() {
-  const headers = ["Linha", "Marca", "Modelo", "Descricao", "Lote", "OP", "Qtd_Programada", "Saldo_Cort", "Status_Corte", "Status_Final", "Data_Original", "Data_Embarque"];
-  const rows = dataPlanoCorte.map(r => [
-    r.linha,
-    `"${r.marca.replace(/"/g, '""')}"`,
-    `"${r.modelo.replace(/"/g, '""')}"`,
-    `"${r.nomeProduto.replace(/"/g, '""')}"`,
-    r.lote,
-    r.ordem,
-    r.qtdProgramada,
-    r.saldoCort,
-    `"${r.statusCorte}"`,
-    `"${r.statusFinal}"`,
-    r.dataOriginal,
-    r.dataEmbarque
-  ].join(";"));
-
-  const csvContent = "\ufeff" + headers.join(";") + "\n" + rows.join("\n");
-  const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = `plano_de_corte_${new Date().toISOString().slice(0, 10)}.csv`;
+  a.download = `controle_pcp_${targetTab}_${new Date().toISOString().slice(0, 10)}.xls`;
   document.body.appendChild(a);
   a.click();
   document.body.removeChild(a);

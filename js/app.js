@@ -1,8 +1,26 @@
 /**
- * Controlador Principal, Eventos de Interface e Comunicação com API
+ * Controlador Principal, Eventos de Interface e Comunicação com API (Otimizado)
  */
 
 const desktopMediaQuery = window.matchMedia('(min-width: 1024px)');
+let searchDebounceTimer = null;
+let renderRafId = null;
+
+function scheduleTabRender(animate = false) {
+  if (renderRafId) cancelAnimationFrame(renderRafId);
+  renderRafId = requestAnimationFrame(() => {
+    renderRafId = null;
+    renderCurrentTab();
+    if (animate) {
+      const feed = document.getElementById('cardsFeedContainer');
+      if (feed) {
+        feed.classList.remove('view-transition-enter');
+        void feed.offsetWidth;
+        feed.classList.add('view-transition-enter');
+      }
+    }
+  });
+}
 
 function initTheme() {
   const saved = localStorage.getItem(THEME_KEY);
@@ -20,16 +38,8 @@ function initLayoutMode() {
 function applyResponsiveLayout(isDesktop) {
   const nextMode = isDesktop ? 'table' : 'cards';
   if (layoutMode === nextMode) return;
-
   layoutMode = nextMode;
-  renderCurrentTab();
-
-  const feed = document.getElementById('cardsFeedContainer');
-  if (feed) {
-    feed.classList.remove('view-transition-enter');
-    void feed.offsetWidth;
-    feed.classList.add('view-transition-enter');
-  }
+  scheduleTabRender(true);
 }
 
 desktopMediaQuery.addEventListener('change', (e) => {
@@ -54,27 +64,15 @@ function toggleLeftSidebar() {
   if (!sidebar) return;
 
   if (window.innerWidth >= 1024) {
-    // Modo Desktop: oculta/mostra o sidebar e expande a tabela
     const isHiddenDesk = sidebar.classList.toggle('lg:hidden');
     if (btnShowDesk) {
-      if (isHiddenDesk) {
-        btnShowDesk.classList.remove('hidden');
-        btnShowDesk.classList.add('inline-flex');
-      } else {
-        btnShowDesk.classList.add('hidden');
-        btnShowDesk.classList.remove('inline-flex');
-      }
+      btnShowDesk.classList.toggle('hidden', !isHiddenDesk);
+      btnShowDesk.classList.toggle('inline-flex', isHiddenDesk);
     }
   } else {
-    // Modo Mobile: abre/fecha como gaveta sobreposta
     const isClosed = sidebar.classList.contains('-translate-x-full');
-    if (isClosed) {
-      sidebar.classList.remove('-translate-x-full');
-      if (backdrop) backdrop.classList.remove('hidden');
-    } else {
-      sidebar.classList.add('-translate-x-full');
-      if (backdrop) backdrop.classList.add('hidden');
-    }
+    sidebar.classList.toggle('-translate-x-full', !isClosed);
+    if (backdrop) backdrop.classList.toggle('hidden', !isClosed);
   }
 }
 
@@ -100,12 +98,79 @@ function closeActionsMenu() {
   }
 }
 
+// Listener único delegado para fechar menus suspensos sem overhead
 document.addEventListener('click', (e) => {
   const menu = document.getElementById('actionsMenu');
-  if (menu && !menu.contains(e.target) && !e.target.closest('button[onclick*="toggleActionsMenu"]')) {
-    closeActionsMenu();
+  if (menu && !menu.classList.contains('hidden')) {
+    if (!menu.contains(e.target) && !e.target.closest('button[onclick*="toggleActionsMenu"]')) {
+      menu.classList.add('hidden');
+    }
   }
-});
+
+  const wrapper = document.getElementById('apoioModeloSelectorWrapper');
+  const dd = document.getElementById('apoioModeloDropdown');
+  if (wrapper && dd && !dd.classList.contains('hidden') && !wrapper.contains(e.target)) {
+    dd.classList.add('hidden');
+  }
+
+  const mWrapper = document.getElementById('entregaMesMonthSelectorWrapper');
+  const mDd = document.getElementById('entregaMesMonthDropdown');
+  if (mWrapper && mDd && !mDd.classList.contains('hidden') && !mWrapper.contains(e.target)) {
+    mDd.classList.add('hidden');
+  }
+}, { passive: true });
+
+let splashProgressTimer = null;
+
+function updateSplashProgress(percent, message) {
+  const bar = document.getElementById('splashProgressBar');
+  const pctEl = document.getElementById('splashPercentText');
+  const msgEl = document.getElementById('splashStatusText');
+  if (bar) bar.style.width = `${Math.min(100, Math.max(0, percent))}%`;
+  if (pctEl) pctEl.textContent = `${Math.round(percent)}%`;
+  if (msgEl && message) msgEl.textContent = message;
+}
+
+function startSplashAnimation() {
+  const splash = document.getElementById('appSplashScreen');
+  if (!splash) return;
+  splash.classList.remove('hidden', 'opacity-0', 'pointer-events-none');
+
+  let currentPct = 12;
+  updateSplashProgress(currentPct, 'Conectando à base PCP...');
+
+  if (splashProgressTimer) clearInterval(splashProgressTimer);
+  splashProgressTimer = setInterval(() => {
+    if (currentPct < 45) {
+      currentPct += 7;
+      updateSplashProgress(currentPct, 'Baixando ordens de produção...');
+    } else if (currentPct < 78) {
+      currentPct += 4;
+      updateSplashProgress(currentPct, 'Sincronizando Plano de Corte...');
+    } else if (currentPct < 90) {
+      currentPct += 1;
+      updateSplashProgress(currentPct, 'Indexando matrizes...');
+    }
+  }, 220);
+}
+
+function hideSplashScreen() {
+  if (splashProgressTimer) {
+    clearInterval(splashProgressTimer);
+    splashProgressTimer = null;
+  }
+  updateSplashProgress(100, 'Concluído!');
+
+  const splash = document.getElementById('appSplashScreen');
+  if (!splash) return;
+
+  setTimeout(() => {
+    splash.classList.add('opacity-0', 'pointer-events-none');
+    setTimeout(() => {
+      splash.classList.add('hidden');
+    }, 450);
+  }, 180);
+}
 
 window.addEventListener('DOMContentLoaded', () => {
   initTheme();
@@ -115,20 +180,30 @@ window.addEventListener('DOMContentLoaded', () => {
   if (cached) {
     try {
       rawApiRecords = JSON.parse(cached);
+      prepareApiIndex();
       updateStatus('emerald', 'On');
-      rebuildAllData();
+      rebuildTabData(currentTab);
       renderCurrentTab();
+      hideSplashScreen();
+      fetchApiData(false, true);
+      return;
     } catch (e) { }
   }
-  fetchApiData(false);
+
+  startSplashAnimation();
+  fetchApiData(false, false);
 });
 
-async function fetchApiData(forceRefresh = false) {
+async function fetchApiData(forceRefresh = false, silentBackground = false) {
   const refreshIcon = document.getElementById('refreshIconSvg');
   const refreshIconMob = document.getElementById('refreshIconSvgMobile');
   if (refreshIcon) refreshIcon.classList.add('animate-spin-custom');
   if (refreshIconMob) refreshIconMob.classList.add('animate-spin-custom');
-  updateStatus('amber', 'Carregando Dados...');
+
+  if (!silentBackground) {
+    updateStatus('amber', 'Sincronizando...');
+    if (forceRefresh) startSplashAnimation();
+  }
 
   try {
     const response = await fetch(API_URL, {
@@ -140,7 +215,10 @@ async function fetchApiData(forceRefresh = false) {
 
     if (Array.isArray(data) && data.length > 0) {
       rawApiRecords = data;
-      sessionStorage.setItem(CACHE_KEY, JSON.stringify(data));
+      prepareApiIndex();
+      try {
+        sessionStorage.setItem(CACHE_KEY, JSON.stringify(data));
+      } catch (storageErr) { }
       updateStatus('emerald', 'On');
     }
   } catch (err) {
@@ -148,16 +226,22 @@ async function fetchApiData(forceRefresh = false) {
   } finally {
     if (refreshIcon) refreshIcon.classList.remove('animate-spin-custom');
     if (refreshIconMob) refreshIconMob.classList.remove('animate-spin-custom');
-    rebuildAllData();
+
+    rebuildTabData(currentTab);
     renderCurrentTab();
+
+    if (!silentBackground) {
+      hideSplashScreen();
+    }
   }
 }
 
 function toggleSortOrder() {
   sortDescending = !sortDescending;
-  document.getElementById('sortOrderLabel').textContent = sortDescending ? "Ordem: Crescente ↑" : "Ordem: Decrescente ↓";
+  const lbl = document.getElementById('sortOrderLabel');
+  if (lbl) lbl.textContent = sortDescending ? "Ordem: Crescente ↑" : "Ordem: Decrescente ↓";
   sortCurrentDataset();
-  renderCurrentTab();
+  scheduleTabRender(false);
 }
 
 function setRetornoFilter(mode) {
@@ -171,7 +255,7 @@ function setRetornoFilter(mode) {
   if (bTodos) bTodos.className = (mode === 'todos') ? actClass : inactClass;
   if (bEnf) bEnf.className = (mode === 'ENF') ? actClass : inactClass;
   if (bSerig) bSerig.className = (mode === 'SERIG') ? actClass : inactClass;
-  renderCurrentTab();
+  scheduleTabRender(false);
 }
 
 function switchActiveTab(tabName) {
@@ -182,36 +266,45 @@ function switchActiveTab(tabName) {
   const inactiveDesk = "w-full flex items-center space-x-2.5 px-3 py-2.5 rounded-xl font-semibold text-xs text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer transition text-left";
   const activeDesk = "w-full flex items-center space-x-2.5 px-3 py-2.5 rounded-xl font-bold text-xs bg-blue-600 text-white shadow-xs cursor-pointer transition text-left";
 
-  tabs.forEach(t => {
+  for (let i = 0; i < tabs.length; i++) {
+    const t = tabs[i];
     const cap = t.charAt(0).toUpperCase() + t.slice(1);
     const elDesk = document.getElementById('tab' + cap + 'Desk');
     if (elDesk) elDesk.className = (t === tabName) ? activeDesk : inactiveDesk;
-  });
+  }
 
   const logo = document.getElementById('badgeLogo');
   if (logo) {
-    if (tabName === 'corte') logo.className = "w-9 h-9 rounded-xl bg-emerald-600 flex items-center justify-center font-black text-white text-xs tracking-wider shadow-md shadow-emerald-600/30 flex-shrink-0";
-    else if (tabName === 'serigrafia') logo.className = "w-9 h-9 rounded-xl bg-purple-600 flex items-center justify-center font-black text-white text-xs tracking-wider shadow-md shadow-purple-600/30 flex-shrink-0";
-    else if (tabName === 'retorno') logo.className = "w-9 h-9 rounded-xl bg-teal-600 flex items-center justify-center font-black text-white text-xs tracking-wider shadow-md shadow-teal-600/30 flex-shrink-0";
-    else if (tabName === 'planoCorte') logo.className = "w-9 h-9 rounded-xl bg-indigo-600 flex items-center justify-center font-black text-white text-xs tracking-wider shadow-md shadow-indigo-600/30 flex-shrink-0";
-    else if (tabName === 'entregaMes') logo.className = "w-9 h-9 rounded-xl bg-rose-600 flex items-center justify-center font-black text-white text-xs tracking-wider shadow-md shadow-rose-600/30 flex-shrink-0";
-    else logo.className = "w-9 h-9 rounded-xl bg-blue-600 flex items-center justify-center font-black text-white text-xs tracking-wider shadow-md shadow-blue-600/30 flex-shrink-0";
+    const badgeColors = {
+      corte: "bg-emerald-600 shadow-emerald-600/30",
+      serigrafia: "bg-purple-600 shadow-purple-600/30",
+      retorno: "bg-teal-600 shadow-teal-600/30",
+      planoCorte: "bg-indigo-600 shadow-indigo-600/30",
+      entregaMes: "bg-rose-600 shadow-rose-600/30",
+      apoio: "bg-blue-600 shadow-blue-600/30"
+    };
+    logo.className = `w-9 h-9 rounded-xl ${badgeColors[tabName] || badgeColors.apoio} flex items-center justify-center font-black text-white text-xs tracking-wider shadow-md flex-shrink-0`;
   }
 
   activeSearchQuery = tabSearchQueries[tabName] || "";
   const searchEl = document.getElementById('searchInput');
   if (searchEl) searchEl.value = activeSearchQuery;
 
-  rebuildAllData();
-  renderCurrentTab();
+  // Reconstrói APENAS a aba destino e renderiza no próximo frame com animação suave
+  rebuildTabData(tabName);
+  scheduleTabRender(true);
 }
 
 function onSearchInput(val) {
   const cleanVal = String(val || '').trim();
   tabSearchQueries[currentTab] = cleanVal;
   activeSearchQuery = cleanVal;
-  rebuildAllData();
-  renderCurrentTab();
+
+  if (searchDebounceTimer) clearTimeout(searchDebounceTimer);
+  searchDebounceTimer = setTimeout(() => {
+    rebuildTabData(currentTab);
+    scheduleTabRender(false);
+  }, 130);
 }
 
 function handleSearch(val) {
@@ -223,16 +316,16 @@ function applyDateFilter() {
   const endEl = document.getElementById('modalDateEnd');
   if (startEl) tabDateFilters[currentTab].start = startEl.value;
   if (endEl) tabDateFilters[currentTab].end = endEl.value;
-  rebuildAllData();
-  renderCurrentTab();
+  rebuildTabData(currentTab);
+  scheduleTabRender(false);
   closeDateModal();
 }
 
 function clearDateFilter() {
   tabDateFilters[currentTab].start = "";
   tabDateFilters[currentTab].end = "";
-  rebuildAllData();
-  renderCurrentTab();
+  rebuildTabData(currentTab);
+  scheduleTabRender(false);
   closeDateModal();
 }
 
@@ -247,6 +340,6 @@ function onPlanoCorteFilterChange() {
   const sf = document.getElementById('pcStatusFinalFilter');
   pcFilterStatusCorte = sc ? sc.value : 'TODOS';
   pcFilterStatusFinal = sf ? sf.value : 'TODOS';
-  rebuildAllData();
-  renderCurrentTab();
+  rebuildTabData(currentTab);
+  scheduleTabRender(false);
 }

@@ -48,6 +48,39 @@
 <body
   class="h-full bg-slate-100 text-slate-800 dark:bg-slate-950 dark:text-slate-100 flex flex-col lg:flex-row antialiased selection:bg-blue-600 selection:text-white transition-colors duration-200">
 
+  <!-- TELA DE CARREGAMENTO INICIAL (FUNDO BRANCO COM BATIMENTO CARDÍACO) -->
+  <div id="appSplashScreen"
+    class="fixed inset-0 z-[100] bg-white flex flex-col items-center justify-center p-6 transition-opacity duration-500 select-none no-print"
+    style="background: radial-gradient(circle at center, #ffffff 0%, #f1f5f9 100%);">
+    
+    <!-- Ícone PCP com aura externa e batimento cardíaco -->
+    <div class="relative flex items-center justify-center mb-7">
+      <div class="absolute w-32 h-32 rounded-[30px] border-2 border-blue-500/20 pcp-ring-pulse"></div>
+      <div class="w-24 h-24 rounded-[24px] bg-gradient-to-br from-blue-600 to-indigo-600 flex items-center justify-center shadow-xl shadow-blue-600/25 pcp-heartbeat">
+        <span class="font-black text-white text-3xl tracking-tight">PCP</span>
+      </div>
+    </div>
+
+    <!-- Título e Subtítulo -->
+    <h2 class="text-2xl font-extrabold text-slate-900 tracking-tight">Controle PCP</h2>
+    <p class="text-[11px] font-bold uppercase tracking-[0.22em] text-blue-600 mt-1.5 font-excel">
+      PLANO DE CORTE - ITB
+    </p>
+
+    <!-- Barra de Progresso e Status -->
+    <div class="w-full max-w-xs mt-8 space-y-2.5">
+      <div class="w-full h-1.5 bg-slate-200 rounded-full overflow-hidden p-[1px]">
+        <div id="splashProgressBar"
+          class="h-full rounded-full bg-gradient-to-r from-blue-600 via-sky-500 to-indigo-600 transition-all duration-300 ease-out"
+          style="width: 12%;"></div>
+      </div>
+      <div class="flex items-center justify-center space-x-1.5 text-xs font-medium">
+        <span id="splashStatusText" class="text-slate-600">Sincronizando Plano de Corte...</span>
+        <span id="splashPercentText" class="text-blue-600 font-bold font-excel">12%</span>
+      </div>
+    </div>
+  </div>
+
   <!-- BACKDROP MOBILE DO SIDEBAR ESQUERDO -->
   <div id="leftSidebarBackdrop" onclick="toggleLeftSidebar()"
     class="fixed inset-0 bg-slate-950/60 backdrop-blur-xs z-40 hidden lg:hidden no-print"></div>
@@ -216,7 +249,7 @@
 
             <div class="my-1 border-t border-slate-100 dark:border-slate-800"></div>
 
-            <button onclick="handlePrintDocument(); closeActionsMenu();"
+            <button onclick="openExportTabModal('print'); closeActionsMenu();"
               class="w-full px-3.5 py-2.5 text-left flex items-center space-x-2.5 hover:bg-slate-100 dark:hover:bg-slate-800/80 text-indigo-600 dark:text-blue-400 font-bold transition cursor-pointer">
               <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
@@ -226,7 +259,7 @@
               <span>Imprimir Mapa</span>
             </button>
 
-            <button onclick="exportToExcelStyled(); closeActionsMenu();"
+            <button onclick="openExportTabModal('excel'); closeActionsMenu();"
               class="w-full px-3.5 py-2.5 text-left flex items-center space-x-2.5 hover:bg-slate-100 dark:hover:bg-slate-800/80 text-emerald-600 dark:text-emerald-400 font-bold transition cursor-pointer">
               <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
@@ -505,6 +538,36 @@
               </div>
             </div>
 
+            <!-- CAIXA SELETORA MULTI-SELEÇÃO DE MESES (EXCLUSIVA ENTREGA DO MÊS) -->
+            <div class="relative hidden" id="entregaMesMonthSelectorWrapper">
+              <button type="button" onclick="toggleEntregaMesMonthDropdown(event)" id="btnEntregaMesMonthSelector"
+                class="inline-flex items-center space-x-2 px-3 py-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-rose-500 rounded-xl text-xs font-bold text-slate-700 dark:text-slate-200 shadow-2xs cursor-pointer transition whitespace-nowrap">
+                <svg class="w-3.5 h-3.5 text-rose-600 dark:text-rose-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                    d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"></path>
+                </svg>
+                <span id="entregaMesMonthSelectorLabel">Todos os Meses</span>
+                <span id="entregaMesMonthSelectorBadge" class="hidden px-1.5 py-0.2 rounded-full bg-rose-600 text-white text-[10px] font-black">0</span>
+                <svg class="w-3.5 h-3.5 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path>
+                </svg>
+              </button>
+
+              <!-- Dropdown Popover de Meses -->
+              <div id="entregaMesMonthDropdown" onclick="event.stopPropagation()"
+                class="hidden absolute left-0 mt-1.5 w-72 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-2xl shadow-xl z-50 p-3 space-y-2.5">
+                <div class="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-2">
+                  <span class="text-[11px] font-black uppercase tracking-wider text-slate-700 dark:text-slate-200">Filtrar Meses de Entrega</span>
+                  <button type="button" onclick="clearEntregaMesMonthFilter()" class="text-[11px] font-bold text-rose-600 hover:underline cursor-pointer">
+                    Todos
+                  </button>
+                </div>
+
+                <!-- Lista de meses disponíveis com checkbox -->
+                <div id="entregaMesMonthOptionsList" class="max-h-64 overflow-y-auto space-y-1 pr-1"></div>
+              </div>
+            </div>
+
             <!-- Botão Ordenação -->
             <button onclick="toggleSortOrder()" title="Alternar Ordem"
               class="p-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-blue-500 rounded-xl text-slate-600 dark:text-slate-300 shadow-2xs cursor-pointer transition">
@@ -692,6 +755,46 @@
             class="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold cursor-pointer">Salvar OP</button>
         </div>
       </form>
+    </div>
+  </div>
+
+  <!-- MODAL SELETOR DE ABA PARA IMPRIMIR OU EXPORTAR EXCEL -->
+  <div id="exportTabSelectModal"
+    class="fixed inset-0 bg-black/70 backdrop-blur-xs z-50 flex items-center justify-center p-4 hidden no-print">
+    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl max-w-sm w-full p-5 space-y-4 shadow-2xl">
+      <div class="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 pb-3">
+        <div class="flex items-center space-x-2">
+          <div id="exportModalIconBox" class="w-7 h-7 rounded-lg bg-indigo-50 text-indigo-600 dark:bg-indigo-950/80 dark:text-indigo-400 flex items-center justify-center">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z">
+              </path>
+            </svg>
+          </div>
+          <div>
+            <h3 id="exportModalTitle" class="text-sm font-black text-slate-900 dark:text-white">Imprimir Mapa</h3>
+            <p class="text-[10.5px] text-slate-500 dark:text-slate-400">Escolha qual visão deseja gerar</p>
+          </div>
+        </div>
+        <button onclick="closeExportTabModal()" class="p-1 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-white cursor-pointer">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+          </svg>
+        </button>
+      </div>
+
+      <div id="exportTabOptionsList" class="space-y-1.5 text-xs"></div>
+
+      <div class="flex items-center justify-end space-x-2 pt-3 border-t border-slate-200 dark:border-slate-800">
+        <button type="button" onclick="closeExportTabModal()"
+          class="px-3.5 py-2 rounded-xl bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-300 font-semibold text-xs cursor-pointer">
+          Cancelar
+        </button>
+        <button type="button" id="exportModalConfirmBtn" onclick="confirmExportTabSelection()"
+          class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs cursor-pointer shadow-xs">
+          Confirmar
+        </button>
+      </div>
     </div>
   </div>
 

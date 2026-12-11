@@ -40,3 +40,5 @@ let pcFilterStatusCorte = 'TODOS';
 let pcFilterStatusFinal = 'TODOS';
 let selectedApoioModeloFilter = new Set();
 let customColumnWidths = {};
+
+let selectedEntregaMesMonths = new Set();
