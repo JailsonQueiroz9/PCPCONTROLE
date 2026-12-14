@@ -1,4 +1,4 @@
-const CACHE_NAME = 'pcp-itb-v26-soft-ui';
+const CACHE_NAME = 'pcp-itb-v28-heijunka-print';
 const STATIC_ASSETS = [
   './',
   './index.html',

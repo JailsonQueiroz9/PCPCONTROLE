@@ -12,7 +12,7 @@ const EXPORT_TAB_OPTIONS = [
   { id: 'apoio', label: 'Visão Apoio', desc: 'Sequenciamento diário das linhas de apoio' },
   { id: 'retorno', label: 'Retorno', desc: 'Retorno do alinhamento (ENF e SERIG)' },
   { id: 'entregaMes', label: 'Entrega do Mês', desc: 'Consolidado mensal por status, marca e embarque' },
-  { id: 'programacao', label: 'Programação', desc: 'Grade consolidada por marca, cabedal, tempos e semanas' }
+  { id: 'programacao', label: 'Visão Heijunka', desc: 'Grade consolidada por marca, cabedal, tempos, semanas e nivelamento' }
 ];
 
 function openExportTabModal(mode = 'print') {
@@ -111,20 +111,22 @@ function buildConsolidatedTableHtml(targetTab = currentTab) {
 
 
   if (targetTab === 'programacao') {
-    const weekTotals = new Float64Array(programacaoWeeksList.length);
-    let grandTotal = 0;
+    const lv = computeProgramacaoLevelingData();
+    const numWeeks = lv.numWeeks;
+    const fmtSaldoD = (v) => v.toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+    const saldoStyle = (v) => v < 0
+      ? 'background-color:#dc2626 !important; color:#ffffff !important; font-weight:bold !important;'
+      : 'background-color:#2563eb !important; color:#ffffff !important; font-weight:bold !important;';
 
     const bodyRows = dataProgramacao.map(r => {
-      grandTotal += r.totalGeral;
-      const wCells = programacaoWeeksList.map((w, i) => {
+      const wCells = programacaoWeeksList.map((w) => {
         const val = r.weeks[w.weekKey] || 0;
-        weekTotals[i] += val;
-        return `<td>${val > 0 ? val : ''}</td>`;
+        return `<td>${val > 0 ? val.toLocaleString('pt-BR') : ''}</td>`;
       }).join('');
 
       return `
         <tr>
-          <td>${r.marca}</td>
+          <td style="font-weight:bold;">${r.marca}</td>
           <td style="text-align:left; font-weight:bold;">${r.cabedal}</td>
           <td>${r.metaApoio}</td>
           <td>${r.metaSer}</td>
@@ -137,16 +139,117 @@ function buildConsolidatedTableHtml(targetTab = currentTab) {
           <td>${r.familia}</td>
           <td>${r.fuse}</td>
           <td>${r.freqFlag}</td>
-          <td>${r.linhaNova}</td>
+          <td style="font-weight:bold;">${r.linhaNova}</td>
           ${wCells}
-          <td style="font-weight:bold;">${r.totalGeral}</td>
+          <td style="font-weight:bold;">${r.totalGeral.toLocaleString('pt-BR')}</td>
         </tr>
       `;
     }).join('');
 
-    const grandCells = programacaoWeeksList.map((_, i) => `<td>${weekTotals[i] > 0 ? weekTotals[i] : ''}</td>`).join('');
+    // Quadro Consolidado Geral (8 linhas alinhadas às colunas semanais)
+    const genPrefix = (label, extraStyle = '') =>
+      `<td colspan="12" style="border:none; background:#fff;"></td><td colspan="2" style="text-align:left; font-weight:bold; background:#f1f5f9; ${extraStyle}">${label}</td>`;
+
+    const genRowsHtml = `
+      <tr class="subtotal">
+        ${genPrefix('Total Geral')}
+        ${programacaoWeeksList.map((_, i) => `<td>${lv.weekTotals[i] > 0 ? Math.round(lv.weekTotals[i]).toLocaleString('pt-BR') : ''}</td>`).join('')}
+        <td>${Math.round(lv.grandTotalAll).toLocaleString('pt-BR')}</td>
+      </tr>
+      <tr>
+        ${genPrefix('Dias Úteis')}
+        ${programacaoWeeksList.map((_, i) => `<td>${lv.genDiasUteisArr[i] > 0 ? lv.genDiasUteisArr[i] : ''}</td>`).join('')}
+        <td style="font-weight:bold;">${lv.genTotalDias.toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 })}</td>
+      </tr>
+      <tr>
+        ${genPrefix('Média Simples')}
+        ${programacaoWeeksList.map((_, i) => `<td>${lv.genMediaSimplesArr[i] > 0 ? lv.genMediaSimplesArr[i].toLocaleString('pt-BR') : ''}</td>`).join('')}
+        <td style="font-weight:bold;">${lv.genTotalMediaSimples.toLocaleString('pt-BR')}</td>
+      </tr>
+      <tr class="subtotal">
+        ${genPrefix('Média Ponderada')}
+        ${programacaoWeeksList.map((_, i) => `<td>${lv.genMediaPondArr[i] > 0 ? lv.genMediaPondArr[i].toLocaleString('pt-BR') : ''}</td>`).join('')}
+        <td>${lv.genTotalMediaPond.toLocaleString('pt-BR')}</td>
+      </tr>
+      <tr>
+        ${genPrefix('Meta')}
+        ${programacaoWeeksList.map((_, i) => `<td style="font-weight:bold;">${lv.genMetaArr[i] > 0 ? Math.round(lv.genMetaArr[i]).toLocaleString('pt-BR') : ''}</td>`).join('')}
+        <td style="font-weight:bold;">${Math.round(lv.genSumMeta).toLocaleString('pt-BR')}</td>
+      </tr>
+      <tr>
+        ${genPrefix('Capacidade')}
+        ${programacaoWeeksList.map((_, i) => `<td>${lv.genCapArr[i] > 0 ? Math.round(lv.genCapArr[i]).toLocaleString('pt-BR') : ''}</td>`).join('')}
+        <td style="font-weight:bold;">${Math.round(lv.genSumCap).toLocaleString('pt-BR')}</td>
+      </tr>
+      <tr>
+        ${genPrefix('Saldo Geral')}
+        ${programacaoWeeksList.map((_, i) => `<td style="${saldoStyle(lv.genSaldoArr[i])}">${Math.round(lv.genSaldoArr[i]).toLocaleString('pt-BR')}</td>`).join('')}
+        <td style="${saldoStyle(lv.genTotalSaldoFinal)}">${Math.round(lv.genTotalSaldoFinal).toLocaleString('pt-BR')}</td>
+      </tr>
+      <tr>
+        ${genPrefix('Saldo Dias')}
+        ${programacaoWeeksList.map((_, i) => `<td style="${saldoStyle(lv.genSaldoDiasArr[i])}">${fmtSaldoD(lv.genSaldoDiasArr[i])}${lv.genUnLeveledFlags[i] ? ' (NIVELAR)' : ''}</td>`).join('')}
+        <td style="${saldoStyle(lv.genTotalSaldoDiasFinal)}">${fmtSaldoD(lv.genTotalSaldoDiasFinal)}</td>
+      </tr>
+    `;
+
+    // Quadros de Nivelamento por Marca (UMBRO, FILA, ASICS)
+    const brandHeaderColors = {
+      UMBRO: 'background-color:#fbbf24 !important; color:#0f172a !important;',
+      FILA:  'background-color:#2563eb !important; color:#ffffff !important;',
+      ASICS: 'background-color:#84cc16 !important; color:#0f172a !important;'
+    };
+
+    const brandBlocksHtml = lv.brandsToShow.map(brand => {
+      const bm = lv.brandMatrices[brand];
+      const bColor = brandHeaderColors[brand] || 'background-color:#475569 !important; color:#fff !important;';
+      const spacer = `<tr><td colspan="${14 + numWeeks + 1}" style="height:6px; border:none; background:#fff;"></td></tr>`;
+      const bPrefix = (label, isFirst = false) => isFirst
+        ? `<td colspan="2" rowspan="6" style="${bColor} font-weight:900; font-size:9px; text-align:center; vertical-align:middle;">${brand}</td><td colspan="10" rowspan="6" style="border:none; background:#fff;"></td><td colspan="2" style="text-align:left; font-weight:bold; background:#f1f5f9;">${label}</td>`
+        : `<td colspan="2" style="text-align:left; font-weight:bold; background:#f1f5f9;">${label}</td>`;
+
+      return spacer + `
+        <tr>
+          ${bPrefix('Meta dia', true)}
+          ${programacaoWeeksList.map((_, i) => `<td style="font-weight:bold;">${Math.round(bm.metaDiaArr[i]).toLocaleString('pt-BR')}</td>`).join('')}
+          <td style="font-weight:bold;">${Math.round(bm.sumMetaDia).toLocaleString('pt-BR')}</td>
+        </tr>
+        <tr>
+          ${bPrefix('Capacidade')}
+          ${programacaoWeeksList.map((_, i) => `<td>${bm.capArr[i] > 0 ? Math.round(bm.capArr[i]).toLocaleString('pt-BR') : ''}</td>`).join('')}
+          <td style="font-weight:bold;">${Math.round(bm.sumCap).toLocaleString('pt-BR')}</td>
+        </tr>
+        <tr>
+          ${bPrefix('Saldo Programado')}
+          ${programacaoWeeksList.map((_, i) => {
+            const over = bm.progArr[i] > bm.capArr[i] && bm.progArr[i] > 0;
+            const st = over ? 'background-color:#dc2626 !important; color:#ffffff !important; font-weight:bold !important;' : 'font-weight:bold;';
+            return `<td style="${st}">${bm.progArr[i] > 0 ? Math.round(bm.progArr[i]).toLocaleString('pt-BR') : ''}</td>`;
+          }).join('')}
+          <td style="font-weight:bold;">${Math.round(bm.sumProg).toLocaleString('pt-BR')}</td>
+        </tr>
+        <tr class="subtotal">
+          ${bPrefix('Média Ponderada')}
+          ${programacaoWeeksList.map((_, i) => `<td>${bm.mediaPondArr[i] > 0 ? Math.round(bm.mediaPondArr[i]).toLocaleString('pt-BR') : ''}</td>`).join('')}
+          <td>${Math.round(bm.totalMediaPond).toLocaleString('pt-BR')}</td>
+        </tr>
+        <tr>
+          ${bPrefix('Saldo')}
+          ${programacaoWeeksList.map((_, i) => `<td style="${saldoStyle(bm.saldoArr[i])}">${Math.round(bm.saldoArr[i]).toLocaleString('pt-BR')}</td>`).join('')}
+          <td style="${saldoStyle(bm.totalSaldoFinal)}">${Math.round(bm.totalSaldoFinal).toLocaleString('pt-BR')}</td>
+        </tr>
+        <tr>
+          ${bPrefix('Saldo Dias')}
+          ${programacaoWeeksList.map((_, i) => `<td style="${saldoStyle(bm.saldoDiasArr[i])}">${bm.diasUteisArr[i] > 0 ? fmtSaldoD(bm.saldoDiasArr[i]) : ''}${bm.unLeveledFlags[i] ? ' (NIVELAR)' : ''}</td>`).join('')}
+          <td style="${saldoStyle(bm.totalSaldoDiasFinal)}">${fmtSaldoD(bm.totalSaldoDiasFinal)}</td>
+        </tr>
+      `;
+    }).join('');
+
+    const subModeTitle = lv.isSerigSubTab ? 'SERIGRAFIA (SERIG_SALDO)' : 'APOIO (QTD._APOIO)';
 
     return `
+      <h3 style="margin: 0 0 4px 0; font-size: 9px; text-transform: uppercase;">MODO: ${subModeTitle} • MARCA: ${programacaoBrandFilter}</h3>
       <table>
         <thead>
           <tr>
@@ -170,11 +273,8 @@ function buildConsolidatedTableHtml(targetTab = currentTab) {
         </thead>
         <tbody>
           ${bodyRows}
-          <tr class="grandtotal">
-            <td colspan="14" style="text-align:left;">TOTAL GERAL PROGRAMAÇÃO</td>
-            ${grandCells}
-            <td>${grandTotal}</td>
-          </tr>
+          ${genRowsHtml}
+          ${brandBlocksHtml}
         </tbody>
       </table>
     `;
@@ -614,7 +714,7 @@ function handlePrintDocument(targetTab = currentTab) {
     apoio: "MAPA DE PRODUÇÃO - VISÃO APOIO",
     retorno: "MAPA DE PRODUÇÃO - RETORNO DO ALINHAMENTO",
     entregaMes: "MAPA DE PRODUÇÃO - ENTREGA DO MÊS",
-    programacao: "MAPA DE PRODUÇÃO - PROGRAMAÇÃO"
+    programacao: "MAPA DE PRODUÇÃO - VISÃO HEIJUNKA"
   };
   const pageTitle = titlesMap[targetTab] || "MAPA DE PRODUÇÃO - PCP";
 

@@ -1216,7 +1216,7 @@ function openDateModal() {
     retorno: 'Retorno',
     planoCorte: 'Plano de Corte',
     entregaMes: 'Entrega do Mês',
-    programacao: 'Programação'
+    programacao: 'Visão Heijunka'
   };
   title.textContent = `Filtrar Período (${tabNames[currentTab] || ''})`;
   const curStart = tabDateFilters[currentTab].start;
@@ -2812,55 +2812,77 @@ function resetProgramacaoAutoSettings() {
   renderTabProgramacao();
 }
 
+let selectedBulkWeeksSet = new Set();
+
+function toggleBulkWeekCheckbox(weekKey, isChecked) {
+  if (isChecked) {
+    selectedBulkWeeksSet.add(weekKey);
+  } else {
+    selectedBulkWeeksSet.delete(weekKey);
+  }
+  updateBulkWeeksCounter();
+}
+
+function selectAllBulkWeeks(selectAll) {
+  selectedBulkWeeksSet.clear();
+  if (selectAll) {
+    programacaoWeeksList.forEach(w => selectedBulkWeeksSet.add(w.weekKey));
+  }
+  document.querySelectorAll('.bulk-week-checkbox').forEach(cb => {
+    cb.checked = selectAll;
+  });
+  updateBulkWeeksCounter();
+}
+
+function updateBulkWeeksCounter() {
+  const badge = document.getElementById('bulkWeeksSelectedBadge');
+  if (!badge) return;
+  const count = selectedBulkWeeksSet.size;
+  badge.textContent = count > 0 ? `${count} selecionada(s)` : 'Nenhuma selecionada';
+  badge.className = count > 0
+    ? 'px-2 py-0.5 rounded-full bg-blue-100 text-blue-700 dark:bg-blue-950 dark:text-blue-300 text-[10px] font-extrabold'
+    : 'px-2 py-0.5 rounded-full bg-slate-200 text-slate-600 dark:bg-slate-800 dark:text-slate-400 text-[10px] font-bold';
+}
+
 function applyBulkProgramacaoMetaCap(event) {
   if (event) event.preventDefault();
   const scope = document.getElementById('bulkScopeSelect')?.value || 'UMBRO';
-  const weekKey = document.getElementById('bulkWeekSelect')?.value || 'ALL';
   const metaValRaw = document.getElementById('bulkMetaInput')?.value;
   const capValRaw = document.getElementById('bulkCapInput')?.value;
   const diasValRaw = document.getElementById('bulkDiasInput')?.value;
+
+  const targetWeeks = Array.from(selectedBulkWeeksSet);
+  if (targetWeeks.length === 0) {
+    const warnEl = document.getElementById('bulkWeeksWarningMsg');
+    if (warnEl) warnEl.classList.remove('hidden');
+    return;
+  }
 
   const subPrefix = (programacaoSubTab === 'serigrafia') ? 'SERIG::' : '';
   if (metaValRaw !== undefined && String(metaValRaw).trim() !== '') {
     const numMeta = Number(String(metaValRaw).replace(',', '.'));
     if (!isNaN(numMeta) && numMeta >= 0) {
-      if (weekKey === 'ALL') {
-        programacaoWeeksList.forEach(w => {
-          programacaoSummaryParams[`${subPrefix}${scope}|||metaDia|||${w.weekKey}`] = numMeta;
-        });
-      } else {
-        programacaoSummaryParams[`${subPrefix}${scope}|||metaDia|||${weekKey}`] = numMeta;
-      }
+      targetWeeks.forEach(wk => {
+        programacaoSummaryParams[`${subPrefix}${scope}|||metaDia|||${wk}`] = numMeta;
+      });
     }
   }
 
   if (diasValRaw !== undefined && String(diasValRaw).trim() !== '') {
     const numDias = Number(String(diasValRaw).replace(',', '.'));
     if (!isNaN(numDias) && numDias >= 0) {
-      if (weekKey === 'ALL') {
-        programacaoWeeksList.forEach(w => {
-          if (!w.isCompiledAtraso) {
-            programacaoSummaryParams[`${subPrefix}GERAL|||diasUteis|||${w.weekKey}`] = numDias;
-          }
-        });
-      } else {
-        programacaoSummaryParams[`${subPrefix}GERAL|||diasUteis|||${weekKey}`] = numDias;
-      }
+      targetWeeks.forEach(wk => {
+        programacaoSummaryParams[`${subPrefix}GERAL|||diasUteis|||${wk}`] = numDias;
+      });
     }
   }
 
   if (capValRaw !== undefined && String(capValRaw).trim() !== '') {
     const numCap = Number(String(capValRaw).replace(',', '.'));
     if (!isNaN(numCap) && numCap >= 0) {
-      if (weekKey === 'ALL') {
-        programacaoWeeksList.forEach(w => {
-          if (!w.isCompiledAtraso) {
-            programacaoSummaryParams[`${subPrefix}${scope}|||capacidade|||${w.weekKey}`] = numCap;
-          }
-        });
-      } else {
-        programacaoSummaryParams[`${subPrefix}${scope}|||capacidade|||${weekKey}`] = numCap;
-      }
+      targetWeeks.forEach(wk => {
+        programacaoSummaryParams[`${subPrefix}${scope}|||capacidade|||${wk}`] = numCap;
+      });
     }
   }
 
@@ -2878,8 +2900,31 @@ function openProgLevelingDrawer() {
   const body = document.getElementById('progLevelingDrawerBody');
   if (!drawer || !body) return;
 
-  const weekOpts = `<option value="ALL">Todas as Semanas</option>` +
-    programacaoWeeksList.map(w => `<option value="${w.weekKey}">${w.monthName} - Semana ${w.weekLabel}${w.isCompiledAtraso ? ' (Atraso)' : ''}</option>`).join('');
+  // Mantém seleção anterior válida ou inicializa vazia para o usuário marcar as semanas desejadas
+  const validKeys = new Set(programacaoWeeksList.map(w => w.weekKey));
+  selectedBulkWeeksSet.forEach(k => {
+    if (!validKeys.has(k)) selectedBulkWeeksSet.delete(k);
+  });
+
+  const weeksChecklistHtml = programacaoWeeksList.map(w => {
+    const checked = selectedBulkWeeksSet.has(w.weekKey) ? 'checked' : '';
+    const atrasoTag = w.isCompiledAtraso
+      ? `<span class="px-1.5 py-0.2 rounded bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300 text-[9px] font-extrabold">Atraso</span>`
+      : '';
+    return `
+      <label class="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800/80 cursor-pointer select-none transition">
+        <span class="flex items-center space-x-2 min-w-0">
+          <input type="checkbox" value="${w.weekKey}" ${checked}
+            onchange="toggleBulkWeekCheckbox('${w.weekKey}', this.checked)"
+            class="bulk-week-checkbox w-3.5 h-3.5 rounded accent-blue-600 cursor-pointer flex-shrink-0">
+          <span class="text-[11px] font-bold text-slate-800 dark:text-slate-200 truncate">
+            ${w.monthName} — Semana ${w.weekLabel}
+          </span>
+        </span>
+        ${atrasoTag}
+      </label>
+    `;
+  }).join('');
 
   body.innerHTML = `
     <form onsubmit="applyBulkProgramacaoMetaCap(event)" class="bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-2xl p-3.5 space-y-3">
@@ -2890,22 +2935,40 @@ function openProgLevelingDrawer() {
         </button>
       </div>
 
-      <div class="grid grid-cols-2 gap-2.5">
-        <div>
-          <label class="text-[10.5px] font-bold text-slate-500 dark:text-slate-400 block mb-1">Marca / Escopo</label>
-          <select id="bulkScopeSelect" class="w-full bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg p-2 font-bold text-slate-900 dark:text-white">
-            <option value="UMBRO">UMBRO</option>
-            <option value="FILA">FILA</option>
-            <option value="ASICS">ASICS</option>
-            <option value="GERAL">TOTAL GERAL</option>
-          </select>
+      <div>
+        <label class="text-[10.5px] font-bold text-slate-500 dark:text-slate-400 block mb-1">Marca / Escopo</label>
+        <select id="bulkScopeSelect" class="w-full bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg p-2 font-bold text-slate-900 dark:text-white">
+          <option value="UMBRO">UMBRO</option>
+          <option value="FILA">FILA</option>
+          <option value="ASICS">ASICS</option>
+          <option value="GERAL">TOTAL GERAL</option>
+        </select>
+      </div>
+
+      <div class="space-y-1.5">
+        <div class="flex items-center justify-between">
+          <label class="text-[10.5px] font-bold text-slate-500 dark:text-slate-400">Semanas (selecione uma ou várias)</label>
+          <span id="bulkWeeksSelectedBadge" class="px-2 py-0.5 rounded-full bg-slate-200 text-slate-600 dark:bg-slate-800 dark:text-slate-400 text-[10px] font-bold">
+            ${selectedBulkWeeksSet.size > 0 ? `${selectedBulkWeeksSet.size} selecionada(s)` : 'Nenhuma selecionada'}
+          </span>
         </div>
-        <div>
-          <label class="text-[10.5px] font-bold text-slate-500 dark:text-slate-400 block mb-1">Semana</label>
-          <select id="bulkWeekSelect" class="w-full bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg p-2 font-bold text-slate-900 dark:text-white">
-            ${weekOpts}
-          </select>
+
+        <div class="bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-xl overflow-hidden">
+          <div class="flex items-center justify-between px-2.5 py-1.5 bg-slate-100/80 dark:bg-slate-800/80 border-b border-slate-200 dark:border-slate-700 text-[10px] font-bold">
+            <button type="button" onclick="selectAllBulkWeeks(true)" class="text-blue-600 dark:text-blue-400 hover:underline cursor-pointer">
+              ✓ Marcar todas
+            </button>
+            <button type="button" onclick="selectAllBulkWeeks(false)" class="text-slate-500 hover:text-rose-600 hover:underline cursor-pointer">
+              Limpar seleção
+            </button>
+          </div>
+          <div class="max-h-44 overflow-y-auto p-1.5 space-y-0.5">
+            ${weeksChecklistHtml}
+          </div>
         </div>
+        <p id="bulkWeeksWarningMsg" class="hidden text-[10.5px] font-bold text-rose-600">
+          Selecione pelo menos uma semana acima para aplicar.
+        </p>
       </div>
 
       <div class="grid grid-cols-3 gap-2">
@@ -2958,6 +3021,230 @@ function closeProgLevelingDrawer() {
   }, 300);
 }
 
+function computeProgramacaoLevelingData() {
+  const numWeeks = programacaoWeeksList.length;
+  const weekTotals = new Float64Array(numWeeks);
+  const brandWeekTotals = {
+    UMBRO: new Float64Array(numWeeks),
+    FILA: new Float64Array(numWeeks),
+    ASICS: new Float64Array(numWeeks)
+  };
+  let grandTotalAll = 0;
+
+  dataProgramacao.forEach(r => {
+    grandTotalAll += r.totalGeral;
+    const brandUp = String(r.marca || '').toUpperCase();
+    programacaoWeeksList.forEach((w, wIdx) => {
+      const val = r.weeks[w.weekKey] || 0;
+      weekTotals[wIdx] += val;
+      if (brandWeekTotals[brandUp]) {
+        brandWeekTotals[brandUp][wIdx] += val;
+      }
+    });
+  });
+
+  const isSerigSubTab = (programacaoSubTab === 'serigrafia');
+  const autoBrandMetaDia = { UMBRO: 0, FILA: 0, ASICS: 0 };
+  ['UMBRO', 'FILA', 'ASICS'].forEach(brand => {
+    const linhasDaMarca = new Map();
+    dataProgramacao.forEach(r => {
+      if (String(r.marca || '').toUpperCase() === brand) {
+        const ln = String(r.linhaNova || '').trim();
+        if (ln && ln !== '---' && ln !== '#N/A') {
+          const metaLinha = isSerigSubTab ? Number(r.metaSer || 960) : Number(r.metaApoio || 900);
+          if (!linhasDaMarca.has(ln) || metaLinha > linhasDaMarca.get(ln)) {
+            linhasDaMarca.set(ln, metaLinha);
+          }
+        }
+      }
+    });
+    let sumMetasLinhas = 0;
+    linhasDaMarca.forEach(v => { sumMetasLinhas += v; });
+    const fallbackAuto = { UMBRO: 3500, FILA: 9500, ASICS: 3000 }[brand];
+    autoBrandMetaDia[brand] = sumMetasLinhas > 0 ? sumMetasLinhas : fallbackAuto;
+  });
+
+  const getAutoWorkdaysForWeek = (w) => {
+    if (w.isCompiledAtraso) return 0;
+    if (w.weekNum === 51 || w.weekNum === 52 || w.weekNum === 1) return 4;
+    if (w.weekNum === 7 || w.weekNum === 8) return 4;
+    return 5;
+  };
+
+  const brandMatrices = {};
+  ['UMBRO', 'FILA', 'ASICS'].forEach(brand => {
+    const metaDiaArr = new Float64Array(numWeeks);
+    const diasUteisArr = new Float64Array(numWeeks);
+    const capArr = new Float64Array(numWeeks);
+    const progArr = brandWeekTotals[brand];
+    const mediaPondArr = new Float64Array(numWeeks);
+    const saldoArr = new Float64Array(numWeeks);
+    const saldoDiasArr = new Float64Array(numWeeks);
+    const unLeveledFlags = new Array(numWeeks).fill(false);
+
+    let sumMetaDia = 0;
+    let sumCap = 0;
+    let sumProg = 0;
+    let totalDiasFuturos = 0;
+    let runningSaldo = 0;
+
+    programacaoWeeksList.forEach((w, i) => {
+      const defMeta = autoBrandMetaDia[brand];
+      const metaDia = getProgramacaoSummaryCell(brand, 'metaDia', w.weekKey, defMeta);
+      const defDias = getAutoWorkdaysForWeek(w);
+      const diasUteis = getProgramacaoSummaryCell('GERAL', 'diasUteis', w.weekKey, defDias);
+      const defaultCap = diasUteis > 0 ? (metaDia * diasUteis) : 0;
+      const cap = getProgramacaoSummaryCell(brand, 'capacidade', w.weekKey, defaultCap);
+
+      metaDiaArr[i] = metaDia;
+      diasUteisArr[i] = diasUteis;
+      capArr[i] = cap;
+
+      sumMetaDia += metaDia;
+      sumCap += cap;
+      sumProg += progArr[i];
+      if (diasUteis > 0) totalDiasFuturos += diasUteis;
+
+      runningSaldo = runningSaldo + cap - progArr[i];
+      saldoArr[i] = runningSaldo;
+      saldoDiasArr[i] = metaDia > 0 ? (runningSaldo / metaDia) : 0;
+
+      if (runningSaldo < 0 || (progArr[i] > cap && progArr[i] > 0)) {
+        unLeveledFlags[i] = true;
+      }
+    });
+
+    let backlogAcum = 0;
+    for (let i = 0; i < numWeeks; i++) {
+      if (diasUteisArr[i] <= 0) {
+        backlogAcum += progArr[i];
+        mediaPondArr[i] = 0;
+      } else {
+        let remDays = 0;
+        for (let j = i; j < numWeeks; j++) {
+          if (diasUteisArr[j] > 0) remDays += diasUteisArr[j];
+        }
+        mediaPondArr[i] = remDays > 0 ? ((progArr[i] + backlogAcum) / remDays) : 0;
+      }
+    }
+
+    const totalMediaPond = totalDiasFuturos > 0 ? (sumProg / totalDiasFuturos) : 0;
+    const totalSaldoFinal = saldoArr[numWeeks - 1] || 0;
+    const lastMetaDia = metaDiaArr[numWeeks - 1] || autoBrandMetaDia[brand];
+    const totalSaldoDiasFinal = lastMetaDia > 0 ? (totalSaldoFinal / lastMetaDia) : 0;
+
+    brandMatrices[brand] = {
+      metaDiaArr,
+      diasUteisArr,
+      capArr,
+      progArr,
+      mediaPondArr,
+      saldoArr,
+      saldoDiasArr,
+      unLeveledFlags,
+      sumMetaDia,
+      sumCap,
+      sumProg,
+      totalMediaPond,
+      totalSaldoFinal,
+      totalSaldoDiasFinal
+    };
+  });
+
+  const genDiasUteisArr = new Float64Array(numWeeks);
+  const genMediaSimplesArr = new Float64Array(numWeeks);
+  const genMediaPondArr = new Float64Array(numWeeks);
+  const genMetaArr = new Float64Array(numWeeks);
+  const genCapArr = new Float64Array(numWeeks);
+  const genSaldoArr = new Float64Array(numWeeks);
+  const genSaldoDiasArr = new Float64Array(numWeeks);
+  const genUnLeveledFlags = new Array(numWeeks).fill(false);
+
+  let genTotalDias = 0;
+  let genSumMeta = 0;
+  let genSumCap = 0;
+  let genRunningSaldo = 0;
+
+  const activeBrandsForSum = (programacaoBrandFilter && programacaoBrandFilter !== 'TODAS')
+    ? [programacaoBrandFilter]
+    : ['UMBRO', 'FILA', 'ASICS'];
+
+  programacaoWeeksList.forEach((w, i) => {
+    const dias = getProgramacaoSummaryCell('GERAL', 'diasUteis', w.weekKey, getAutoWorkdaysForWeek(w));
+    genDiasUteisArr[i] = dias;
+    if (dias > 0) genTotalDias += dias;
+
+    const sumBrandMetas = activeBrandsForSum.reduce((acc, b) => acc + (brandMatrices[b]?.metaDiaArr[i] || 0), 0);
+    const meta = getProgramacaoSummaryCell('GERAL', 'metaDia', w.weekKey, sumBrandMetas);
+    genMetaArr[i] = meta;
+    genSumMeta += meta;
+
+    const sumBrandCaps = activeBrandsForSum.reduce((acc, b) => acc + (brandMatrices[b]?.capArr[i] || 0), 0);
+    const cap = getProgramacaoSummaryCell('GERAL', 'capacidade', w.weekKey, (dias > 0 ? sumBrandCaps : 0));
+    genCapArr[i] = cap;
+    genSumCap += cap;
+
+    genMediaSimplesArr[i] = dias > 0 ? Math.round(weekTotals[i] / dias) : 0;
+
+    genRunningSaldo = genRunningSaldo + cap - weekTotals[i];
+    genSaldoArr[i] = genRunningSaldo;
+    genSaldoDiasArr[i] = meta > 0 ? (genRunningSaldo / meta) : 0;
+
+    if (genRunningSaldo < 0 || (weekTotals[i] > cap && weekTotals[i] > 0)) {
+      genUnLeveledFlags[i] = true;
+    }
+  });
+
+  let genBacklogAcum = 0;
+  for (let i = 0; i < numWeeks; i++) {
+    if (genDiasUteisArr[i] <= 0) {
+      genBacklogAcum += weekTotals[i];
+      genMediaPondArr[i] = 0;
+    } else {
+      let remDays = 0;
+      for (let j = i; j < numWeeks; j++) {
+        if (genDiasUteisArr[j] > 0) remDays += genDiasUteisArr[j];
+      }
+      genMediaPondArr[i] = remDays > 0 ? Math.round((weekTotals[i] + genBacklogAcum) / remDays) : 0;
+    }
+  }
+
+  const genTotalMediaSimples = genTotalDias > 0 ? Math.round(grandTotalAll / genTotalDias) : 0;
+  const genTotalMediaPond = genTotalDias > 0 ? Math.round(grandTotalAll / genTotalDias) : 0;
+  const genTotalSaldoFinal = genSaldoArr[numWeeks - 1] || 0;
+  const genLastMeta = genMetaArr[numWeeks - 1] || 16000;
+  const genTotalSaldoDiasFinal = genLastMeta > 0 ? (genTotalSaldoFinal / genLastMeta) : 0;
+
+  const brandsToShow = (programacaoBrandFilter && programacaoBrandFilter !== 'TODAS')
+    ? [programacaoBrandFilter]
+    : ['UMBRO', 'FILA', 'ASICS'];
+
+  return {
+    numWeeks,
+    weekTotals,
+    grandTotalAll,
+    isSerigSubTab,
+    autoBrandMetaDia,
+    brandMatrices,
+    genDiasUteisArr,
+    genMediaSimplesArr,
+    genMediaPondArr,
+    genMetaArr,
+    genCapArr,
+    genSaldoArr,
+    genSaldoDiasArr,
+    genUnLeveledFlags,
+    genTotalDias,
+    genSumMeta,
+    genSumCap,
+    genTotalMediaSimples,
+    genTotalMediaPond,
+    genTotalSaldoFinal,
+    genTotalSaldoDiasFinal,
+    brandsToShow
+  };
+}
+
 function renderTabProgramacao() {
   const container = document.getElementById('cardsFeedContainer');
   const prevWrapper = container.querySelector('.desktop-matrix-wrapper');
@@ -2973,7 +3260,7 @@ function renderTabProgramacao() {
   document.getElementById('subFilterRetorno')?.classList.add('hidden');
 
   if (dataProgramacao.length === 0) {
-    document.getElementById('sectionFeedTitle').textContent = `Programação (0 Modelos)`;
+    document.getElementById('sectionFeedTitle').textContent = `Visão Heijunka (0 Modelos)`;
     container.innerHTML = `<div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-10 text-center text-slate-500 text-xs">Nenhum registro encontrado na Programação para o filtro selecionado.</div>`;
     return;
   }
@@ -3225,7 +3512,7 @@ function renderTabProgramacao() {
   const genLastMeta = genMetaArr[numWeeks - 1] || 16000;
   const genTotalSaldoDiasFinal = genLastMeta > 0 ? (genTotalSaldoFinal / genLastMeta) : 0;
 
-  const subTabLabel = isSerigSubTab ? 'Programação Serigrafia (Serig_Saldo)' : 'Programação Apoio (Qtd._Apoio)';
+  const subTabLabel = isSerigSubTab ? 'Visão Heijunka - Serigrafia (Serig_Saldo)' : 'Visão Heijunka - Apoio (Qtd._Apoio)';
   const unLeveledWeeksCount = genUnLeveledFlags.filter(Boolean).length;
   document.getElementById('sectionFeedTitle').textContent = unLeveledWeeksCount > 0
     ? `${subTabLabel} (${dataProgramacao.length} Modelos) • ⚠️ ${unLeveledWeeksCount} semana(s) precisam de nivelamento`
