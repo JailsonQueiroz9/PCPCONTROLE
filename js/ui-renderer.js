@@ -157,8 +157,9 @@ function renderCurrentTab() {
     }
   }
 
-  // Exibe a caixa seletora de Apoio/Modelo no Plano de Corte e a caixa seletora de Meses na Entrega do Mês
+  // Exibe as caixas seletoras de Apoio/Modelo e Status Abastecido no Plano de Corte e Meses na Entrega do Mês
   const selectorWrapper = document.getElementById('apoioModeloSelectorWrapper');
+  const abastecidoSelectorWrapper = document.getElementById('planoCorteAbastecidoSelectorWrapper');
   const monthSelectorWrapper = document.getElementById('entregaMesMonthSelectorWrapper');
   const searchInputWrapper = document.getElementById('searchInput')?.parentElement;
 
@@ -168,6 +169,15 @@ function renderCurrentTab() {
     } else {
       selectorWrapper.classList.add('hidden');
       document.getElementById('apoioModeloDropdown')?.classList.add('hidden');
+    }
+  }
+
+  if (abastecidoSelectorWrapper) {
+    if (currentTab === 'planoCorte') {
+      abastecidoSelectorWrapper.classList.remove('hidden');
+    } else {
+      abastecidoSelectorWrapper.classList.add('hidden');
+      document.getElementById('planoCorteAbastecidoDropdown')?.classList.add('hidden');
     }
   }
 
@@ -945,7 +955,7 @@ function renderTabSerigrafia() {
 
 function renderTabRetorno() {
   document.getElementById('sectionFeedTitle').textContent = "Retorno do Alinhamento";
-  document.getElementById('subFilterRetorno')?.classList.add('hidden');
+  document.getElementById('subFilterRetorno')?.classList.remove('hidden');
 
   let filteredList = dataRetorno;
   if (retornoFilterMode === 'ENF') {
@@ -1396,6 +1406,113 @@ function updateApoioModeloSelectorBadge() {
     } else {
       badge.classList.add('hidden');
       label.textContent = 'Selecionar Apoio / Modelo';
+    }
+  }
+}
+
+/**
+ * CAIXA SELETORA MULTI-SELEÇÃO DE STATUS ABASTECIDO (PLANO DE CORTE)
+ */
+function togglePlanoCorteAbastecidoDropdown(event) {
+  if (event) event.stopPropagation();
+  const dd = document.getElementById('planoCorteAbastecidoDropdown');
+  if (!dd) return;
+  const isHidden = dd.classList.contains('hidden');
+  if (isHidden) {
+    dd.classList.remove('hidden');
+    renderPlanoCorteAbastecidoDropdownList();
+  } else {
+    dd.classList.add('hidden');
+  }
+}
+
+function getAvailablePlanoCorteAbastecidoOptions() {
+  const countsMap = new Map();
+  for (let i = 0, len = rawApiRecords.length; i < len; i++) {
+    const item = rawApiRecords[i];
+    const st = item._idx?.abastecido || String(
+      item['STATUS_DA_OPERAÇÃO_042'] ||
+      item.STATUS_DA_OPERACAO_042 ||
+      item.ABASTECIDO ||
+      item.STATUS_SERIG_E_CORTE ||
+      item.STATUS_CORTE ||
+      '---'
+    ).trim().toUpperCase();
+
+    if (!st || st === 'APOIO FINALIZADO' || st.includes('APOIO FINALIZADO')) continue;
+    const qtdProgramada = parseNumericValue(item.QTD_PROGRAMADA || item['QTD._APOIO'] || item.QTD_A_CORTAR);
+    const saldoCort = getSaldoCorte(item);
+    if (qtdProgramada <= 0 && saldoCort <= 0) continue;
+
+    countsMap.set(st, (countsMap.get(st) || 0) + 1);
+  }
+
+  return Array.from(countsMap.entries())
+    .sort((a, b) => a[0].localeCompare(b[0], 'pt-BR'))
+    .map(([status, count]) => ({ status, count }));
+}
+
+function renderPlanoCorteAbastecidoDropdownList() {
+  const listEl = document.getElementById('planoCorteAbastecidoOptionsList');
+  if (!listEl) return;
+
+  const options = getAvailablePlanoCorteAbastecidoOptions();
+  if (options.length === 0) {
+    listEl.innerHTML = `<div class="py-4 text-center text-xs text-slate-400">Nenhum status encontrado.</div>`;
+    return;
+  }
+
+  listEl.innerHTML = options.map(opt => {
+    const checked = selectedPlanoCorteAbastecidoFilter.has(opt.status);
+    return `
+      <label class="flex items-center justify-between gap-2 px-2 py-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer text-xs select-none transition">
+        <div class="flex items-center space-x-2 min-w-0">
+          <input type="checkbox" ${checked ? 'checked' : ''} onchange="togglePlanoCorteAbastecidoOption('${opt.status.replace(/'/g, "\'")}')"
+            class="w-3.5 h-3.5 rounded accent-emerald-600 cursor-pointer flex-shrink-0">
+          <span class="truncate font-bold text-slate-800 dark:text-slate-200">${opt.status}</span>
+        </div>
+        <span class="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-[10px] font-excel font-bold text-slate-500 dark:text-slate-400 flex-shrink-0">
+          ${opt.count} OPs
+        </span>
+      </label>
+    `;
+  }).join('');
+}
+
+function togglePlanoCorteAbastecidoOption(statusVal) {
+  if (selectedPlanoCorteAbastecidoFilter.has(statusVal)) {
+    selectedPlanoCorteAbastecidoFilter.delete(statusVal);
+  } else {
+    selectedPlanoCorteAbastecidoFilter.add(statusVal);
+  }
+  updatePlanoCorteAbastecidoSelectorBadge();
+  rebuildTabData('planoCorte');
+  renderCurrentTab();
+}
+
+function clearPlanoCorteAbastecidoFilter() {
+  selectedPlanoCorteAbastecidoFilter.clear();
+  updatePlanoCorteAbastecidoSelectorBadge();
+  renderPlanoCorteAbastecidoDropdownList();
+  rebuildTabData('planoCorte');
+  renderCurrentTab();
+}
+
+function updatePlanoCorteAbastecidoSelectorBadge() {
+  const badge = document.getElementById('planoCorteAbastecidoSelectorBadge');
+  const label = document.getElementById('planoCorteAbastecidoSelectorLabel');
+  const count = selectedPlanoCorteAbastecidoFilter.size;
+
+  if (badge && label) {
+    if (count > 0) {
+      badge.textContent = count;
+      badge.classList.remove('hidden');
+      label.textContent = count === 1
+        ? Array.from(selectedPlanoCorteAbastecidoFilter)[0]
+        : `${count} Status`;
+    } else {
+      badge.classList.add('hidden');
+      label.textContent = 'Status Abastecido';
     }
   }
 }
@@ -2409,7 +2526,7 @@ function openProgramacaoWeekSidebar(encodedLinha, encodedCabedal, weekKey, weekL
     listContainer.innerHTML = `<div class="p-8 text-center text-slate-500 text-xs">Nenhuma ordem encontrada para esta semana.</div>`;
   } else {
     targetRecords.forEach((item, index) => {
-      const qty = getQtdApoioOnly(item);
+      const qty = (programacaoSubTab === 'serigrafia') ? getSerigQty(item) : getQtdApoioOnly(item);
       sumTotal += qty;
       const ordem = item.ORDEM || item.ORDEM_PRO || item.ORDEM_PRODUCAO || item.OP || `OP-${index + 1}`;
       const lote = item.LOTE || item.NUM_LOTE || '---';
@@ -2551,7 +2668,7 @@ function startProgramacaoCellEdit(tdEl, encodedRowKey, field, isNumeric) {
   });
 
   tdEl.appendChild(input);
-  input.focus();
+  input.focus({ preventScroll: true });
   input.select();
 }
 
@@ -2624,11 +2741,12 @@ function moveProgramacaoRowStep(encodedRowKey, direction) {
 }
 
 function getProgramacaoSummaryCell(scope, field, weekKey, defaultVal) {
-  const k = `${scope}|||${field}|||${weekKey}`;
+  const subPrefix = (programacaoSubTab === 'serigrafia') ? 'SERIG::' : '';
+  const k = `${subPrefix}${scope}|||${field}|||${weekKey}`;
   if (programacaoSummaryParams && programacaoSummaryParams[k] !== undefined && programacaoSummaryParams[k] !== '') {
     return Number(programacaoSummaryParams[k]);
   }
-  const allK = `${scope}|||${field}|||ALL`;
+  const allK = `${subPrefix}${scope}|||${field}|||ALL`;
   if (programacaoSummaryParams && programacaoSummaryParams[allK] !== undefined && programacaoSummaryParams[allK] !== '') {
     return Number(programacaoSummaryParams[allK]);
   }
@@ -2636,7 +2754,8 @@ function getProgramacaoSummaryCell(scope, field, weekKey, defaultVal) {
 }
 
 function saveProgramacaoSummaryEdit(scope, field, weekKey, rawVal) {
-  const k = `${scope}|||${field}|||${weekKey}`;
+  const subPrefix = (programacaoSubTab === 'serigrafia') ? 'SERIG::' : '';
+  const k = `${subPrefix}${scope}|||${field}|||${weekKey}`;
   const cleanStr = String(rawVal || '').trim();
   if (cleanStr === '') {
     delete programacaoSummaryParams[k];
@@ -2681,7 +2800,7 @@ function startProgramacaoSummaryEdit(tdEl, scope, field, weekKey, currentVal) {
   });
 
   tdEl.appendChild(input);
-  input.focus();
+  input.focus({ preventScroll: true });
   input.select();
 }
 
@@ -2701,15 +2820,16 @@ function applyBulkProgramacaoMetaCap(event) {
   const capValRaw = document.getElementById('bulkCapInput')?.value;
   const diasValRaw = document.getElementById('bulkDiasInput')?.value;
 
+  const subPrefix = (programacaoSubTab === 'serigrafia') ? 'SERIG::' : '';
   if (metaValRaw !== undefined && String(metaValRaw).trim() !== '') {
     const numMeta = Number(String(metaValRaw).replace(',', '.'));
     if (!isNaN(numMeta) && numMeta >= 0) {
       if (weekKey === 'ALL') {
         programacaoWeeksList.forEach(w => {
-          programacaoSummaryParams[`${scope}|||metaDia|||${w.weekKey}`] = numMeta;
+          programacaoSummaryParams[`${subPrefix}${scope}|||metaDia|||${w.weekKey}`] = numMeta;
         });
       } else {
-        programacaoSummaryParams[`${scope}|||metaDia|||${weekKey}`] = numMeta;
+        programacaoSummaryParams[`${subPrefix}${scope}|||metaDia|||${weekKey}`] = numMeta;
       }
     }
   }
@@ -2720,11 +2840,11 @@ function applyBulkProgramacaoMetaCap(event) {
       if (weekKey === 'ALL') {
         programacaoWeeksList.forEach(w => {
           if (!w.isCompiledAtraso) {
-            programacaoSummaryParams[`GERAL|||diasUteis|||${w.weekKey}`] = numDias;
+            programacaoSummaryParams[`${subPrefix}GERAL|||diasUteis|||${w.weekKey}`] = numDias;
           }
         });
       } else {
-        programacaoSummaryParams[`GERAL|||diasUteis|||${weekKey}`] = numDias;
+        programacaoSummaryParams[`${subPrefix}GERAL|||diasUteis|||${weekKey}`] = numDias;
       }
     }
   }
@@ -2735,11 +2855,11 @@ function applyBulkProgramacaoMetaCap(event) {
       if (weekKey === 'ALL') {
         programacaoWeeksList.forEach(w => {
           if (!w.isCompiledAtraso) {
-            programacaoSummaryParams[`${scope}|||capacidade|||${w.weekKey}`] = numCap;
+            programacaoSummaryParams[`${subPrefix}${scope}|||capacidade|||${w.weekKey}`] = numCap;
           }
         });
       } else {
-        programacaoSummaryParams[`${scope}|||capacidade|||${weekKey}`] = numCap;
+        programacaoSummaryParams[`${subPrefix}${scope}|||capacidade|||${weekKey}`] = numCap;
       }
     }
   }
@@ -2840,6 +2960,15 @@ function closeProgLevelingDrawer() {
 
 function renderTabProgramacao() {
   const container = document.getElementById('cardsFeedContainer');
+  const prevWrapper = container.querySelector('.desktop-matrix-wrapper');
+  const savedScrollTop = prevWrapper ? prevWrapper.scrollTop : 0;
+  const savedScrollLeft = prevWrapper ? prevWrapper.scrollLeft : 0;
+
+  const brandSelEl = document.getElementById('programacaoBrandSelect');
+  if (brandSelEl && brandSelEl.value !== (programacaoBrandFilter || 'TODAS')) {
+    brandSelEl.value = programacaoBrandFilter || 'TODAS';
+  }
+
   container.className = "pb-1";
   document.getElementById('subFilterRetorno')?.classList.add('hidden');
 
@@ -2911,6 +3040,7 @@ function renderTabProgramacao() {
     });
   });
 
+  const isSerigSubTab = (programacaoSubTab === 'serigrafia');
   const autoBrandMetaDia = { UMBRO: 0, FILA: 0, ASICS: 0 };
   ['UMBRO', 'FILA', 'ASICS'].forEach(brand => {
     const linhasDaMarca = new Map();
@@ -2918,7 +3048,7 @@ function renderTabProgramacao() {
       if (String(r.marca || '').toUpperCase() === brand) {
         const ln = String(r.linhaNova || '').trim();
         if (ln && ln !== '---' && ln !== '#N/A') {
-          const metaLinha = Number(r.metaApoio || 900);
+          const metaLinha = isSerigSubTab ? Number(r.metaSer || 960) : Number(r.metaApoio || 900);
           if (!linhasDaMarca.has(ln) || metaLinha > linhasDaMarca.get(ln)) {
             linhasDaMarca.set(ln, metaLinha);
           }
@@ -2930,6 +3060,18 @@ function renderTabProgramacao() {
     const fallbackAuto = { UMBRO: 3500, FILA: 9500, ASICS: 3000 }[brand];
     autoBrandMetaDia[brand] = sumMetasLinhas > 0 ? sumMetasLinhas : fallbackAuto;
   });
+
+  // Helper que retorna a Meta Dia vigente da marca (refletindo edições manuais/sobrescritas imediatamente)
+  const getEffectiveBrandMetaDiaDisplay = (brand) => {
+    const bm = brandMatrices[brand];
+    if (bm && bm.metaDiaArr && bm.metaDiaArr.length > 0) {
+      // Se o usuário editou alguma semana ou aplicou sobrescrita, mostra o valor ativo mais recente
+      const futureIdx = programacaoWeeksList.findIndex(w => !w.isCompiledAtraso);
+      const refIdx = futureIdx !== -1 ? futureIdx : 0;
+      return bm.metaDiaArr[refIdx] || autoBrandMetaDia[brand];
+    }
+    return autoBrandMetaDia[brand];
+  };
 
   const getAutoWorkdaysForWeek = (w) => {
     if (w.isCompiledAtraso) return 0;
@@ -3083,10 +3225,180 @@ function renderTabProgramacao() {
   const genLastMeta = genMetaArr[numWeeks - 1] || 16000;
   const genTotalSaldoDiasFinal = genLastMeta > 0 ? (genTotalSaldoFinal / genLastMeta) : 0;
 
+  const subTabLabel = isSerigSubTab ? 'Programação Serigrafia (Serig_Saldo)' : 'Programação Apoio (Qtd._Apoio)';
   const unLeveledWeeksCount = genUnLeveledFlags.filter(Boolean).length;
   document.getElementById('sectionFeedTitle').textContent = unLeveledWeeksCount > 0
-    ? `Programação (${dataProgramacao.length} Modelos) • ⚠️ ${unLeveledWeeksCount} semana(s) precisam de nivelamento`
-    : `Programação (${dataProgramacao.length} Modelos) • ✓ Nivelamento OK`;
+    ? `${subTabLabel} (${dataProgramacao.length} Modelos) • ⚠️ ${unLeveledWeeksCount} semana(s) precisam de nivelamento`
+    : `${subTabLabel} (${dataProgramacao.length} Modelos) • ✓ Nivelamento OK`;
+
+  // =========================================================================
+  // MODO MOBILE / TABLET (< 1024px): CARDS INTERATIVOS DE PROGRAMAÇÃO + NIVELAMENTO
+  // =========================================================================
+  if (layoutMode === 'cards') {
+    container.className = "space-y-4 pb-16";
+
+    const brandCardsMobileHtml = brandsToShow.map(brand => {
+      const bm = brandMatrices[brand];
+      const brandUnlevCount = bm.unLeveledFlags.filter(Boolean).length;
+      const effMeta = Math.round(getEffectiveBrandMetaDiaDisplay(brand));
+      const palette = {
+        UMBRO: { header: 'bg-amber-400 text-slate-950', border: 'border-amber-400/70' },
+        FILA:  { header: 'bg-blue-600 text-white', border: 'border-blue-500/70' },
+        ASICS: { header: 'bg-lime-500 text-slate-950', border: 'border-lime-500/70' }
+      }[brand] || { header: 'bg-slate-800 text-white', border: 'border-slate-700' };
+
+      const weekPillsHtml = programacaoWeeksList.map((w, i) => {
+        const prog = Math.round(bm.progArr[i] || 0);
+        const cap = Math.round(bm.capArr[i] || 0);
+        const saldoD = bm.saldoDiasArr[i] || 0;
+        const isUnlev = bm.unLeveledFlags[i];
+        if (prog <= 0 && cap <= 0) return '';
+
+        const pillBg = isUnlev
+          ? 'bg-red-600 text-white border-red-800'
+          : 'bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-white border-slate-200 dark:border-slate-800';
+
+        return `
+          <div onclick="openProgLevelingDrawer()" class="flex-shrink-0 rounded-xl border ${pillBg} px-2.5 py-1.5 text-center min-w-[78px] cursor-pointer active:scale-95 transition">
+            <span class="text-[9px] font-bold uppercase opacity-80 block">${w.monthName.slice(0, 3)} • S${w.weekLabel}</span>
+            <span class="text-xs font-black font-excel block">${prog.toLocaleString('pt-BR')}</span>
+            <span class="text-[9px] font-excel block ${isUnlev ? 'text-amber-200 font-black' : 'text-blue-600 dark:text-blue-400 font-bold'}">
+              ${isUnlev ? '⚠ Nivelar' : `Saldo: ${fmtSaldoDias(saldoD)}d`}
+            </span>
+          </div>
+        `;
+      }).join('');
+
+      return `
+        <div class="bg-white dark:bg-slate-900 border ${palette.border} rounded-2xl overflow-hidden shadow-xs">
+          <div class="${palette.header} px-4 py-2.5 flex items-center justify-between">
+            <div>
+              <span class="font-black text-sm tracking-wider">${brand}</span>
+              <span class="text-[11px] font-bold font-excel block opacity-90">Meta Dia: ${effMeta.toLocaleString('pt-BR')} prs/d</span>
+            </div>
+            <div class="flex items-center gap-2">
+              ${brandUnlevCount > 0
+                ? `<span class="px-2 py-0.5 rounded-full bg-red-600 text-white text-[9.5px] font-black uppercase">⚠ ${brandUnlevCount} sem.</span>`
+                : `<span class="px-2 py-0.5 rounded-full bg-black/15 text-[9.5px] font-extrabold uppercase">✓ OK</span>`}
+              <button type="button" onclick="openProgLevelingDrawer()"
+                class="px-2.5 py-1 rounded-lg bg-slate-950/85 text-white text-[10px] font-black uppercase cursor-pointer">
+                ✎ Editar
+              </button>
+            </div>
+          </div>
+          <div class="p-3 space-y-2.5">
+            <div class="grid grid-cols-3 gap-2 text-center text-[11px]">
+              <div class="bg-slate-50 dark:bg-slate-950 rounded-xl p-2 border border-slate-200/80 dark:border-slate-800">
+                <span class="text-[9.5px] text-slate-400 font-bold uppercase block">Programado</span>
+                <span class="font-black font-excel text-slate-900 dark:text-white">${Math.round(bm.sumProg).toLocaleString('pt-BR')}</span>
+              </div>
+              <div class="bg-slate-50 dark:bg-slate-950 rounded-xl p-2 border border-slate-200/80 dark:border-slate-800">
+                <span class="text-[9.5px] text-slate-400 font-bold uppercase block">Capacidade</span>
+                <span class="font-black font-excel text-slate-900 dark:text-white">${Math.round(bm.sumCap).toLocaleString('pt-BR')}</span>
+              </div>
+              <div class="rounded-xl p-2 ${bm.totalSaldoFinal < 0 ? 'bg-red-600 text-white' : 'bg-blue-600 text-white'}">
+                <span class="text-[9.5px] font-bold uppercase opacity-90 block">Saldo Dias</span>
+                <span class="font-black font-excel">${fmtSaldoDias(bm.totalSaldoDiasFinal)} d</span>
+              </div>
+            </div>
+            <div class="flex items-center space-x-1.5 overflow-x-auto no-scrollbar py-0.5">
+              ${weekPillsHtml}
+            </div>
+          </div>
+        </div>
+      `;
+    }).join('');
+
+    const modelCardsMobileHtml = dataProgramacao.map(r => {
+      const mUp = String(r.marca || '').toUpperCase();
+      const badgeCls = mUp === 'UMBRO'
+        ? 'bg-amber-400 text-slate-950'
+        : mUp === 'FILA'
+          ? 'bg-blue-600 text-white'
+          : mUp === 'ASICS'
+            ? 'bg-lime-500 text-slate-950'
+            : 'bg-slate-700 text-white';
+
+      const weekChips = programacaoWeeksList.map(w => {
+        const val = r.weeks[w.weekKey] || 0;
+        if (val <= 0) return '';
+        return `
+          <button type="button" onclick="openProgramacaoWeekSidebar('${encodeURIComponent(r.linhaNova)}', '${encodeURIComponent(r.cabedal)}', '${w.weekKey}', '${w.weekLabel}', '${w.monthName}')"
+            class="flex-shrink-0 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 active:scale-95 transition rounded-xl px-2.5 py-1.5 text-center min-w-[68px] cursor-pointer">
+            <span class="text-[9.5px] font-bold text-slate-500 dark:text-slate-400 block">${w.monthName.slice(0, 3)} S${w.weekLabel}</span>
+            <span class="text-xs font-black text-slate-900 dark:text-white font-excel block">${val.toLocaleString('pt-BR')}</span>
+          </button>
+        `;
+      }).join('');
+
+      return `
+        <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-3.5 shadow-xs space-y-2.5">
+          <div class="flex items-start justify-between gap-2">
+            <div class="space-y-1 min-w-0">
+              <div class="flex items-center flex-wrap gap-1.5">
+                <span class="px-2 py-0.5 rounded text-[10px] font-black ${badgeCls}">${r.marca}</span>
+                <span class="px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-[10px] font-extrabold font-excel text-slate-700 dark:text-slate-300">Linha ${r.linhaNova}</span>
+                <span class="text-[10px] font-bold text-slate-500">${r.familia}</span>
+              </div>
+              <h3 class="text-sm font-black text-slate-900 dark:text-white leading-snug">${r.cabedal}</h3>
+            </div>
+            <div class="text-right flex-shrink-0">
+              <span class="text-lg font-black text-blue-600 dark:text-blue-400 font-excel block">${r.totalGeral.toLocaleString('pt-BR')}</span>
+              <span class="text-[9.5px] font-bold text-slate-400">prs</span>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-4 gap-1.5 text-center text-[10px] bg-slate-50 dark:bg-slate-950/70 border border-slate-200/80 dark:border-slate-800 rounded-xl p-2">
+            <div>
+              <span class="text-slate-400 font-bold block">Meta Ap.</span>
+              <span class="font-black font-excel text-slate-900 dark:text-white">${Number(r.metaApoio || 0).toLocaleString('pt-BR')}</span>
+            </div>
+            <div>
+              <span class="text-slate-400 font-bold block">Pessoas</span>
+              <span class="font-black font-excel text-slate-900 dark:text-white">${fmtOne(r.pessoas)}</span>
+            </div>
+            <div>
+              <span class="text-slate-400 font-bold block">Freq</span>
+              <span class="font-black font-excel text-slate-900 dark:text-white">${r.freq || 0}</span>
+            </div>
+            <div>
+              <span class="text-slate-400 font-bold block">Meta Ser.</span>
+              <span class="font-black font-excel text-slate-900 dark:text-white">${Number(r.metaSer || 0).toLocaleString('pt-BR')}</span>
+            </div>
+          </div>
+
+          <div class="flex items-center space-x-1.5 overflow-x-auto no-scrollbar py-0.5">
+            ${weekChips}
+          </div>
+        </div>
+      `;
+    }).join('');
+
+    container.innerHTML = `
+      <div class="space-y-3">
+        <div class="flex items-center justify-between px-1">
+          <span class="text-[11px] font-black uppercase tracking-wider text-slate-500 dark:text-slate-400">Nivelamento por Marca</span>
+          <button type="button" onclick="openProgLevelingDrawer()"
+            class="px-3 py-1.5 rounded-xl bg-amber-500 text-slate-950 font-black text-[10.5px] uppercase tracking-wide shadow-xs cursor-pointer">
+            ✎ Sobrescrever Meta / Cap.
+          </button>
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+          ${brandCardsMobileHtml}
+        </div>
+      </div>
+
+      <div class="space-y-2.5 pt-2">
+        <span class="text-[11px] font-black uppercase tracking-wider text-slate-500 dark:text-slate-400 px-1 block">
+          Modelos Programados (${dataProgramacao.length})
+        </span>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+          ${modelCardsMobileHtml}
+        </div>
+      </div>
+    `;
+    return;
+  }
 
   // =========================================================================
   // 2. CABEÇALHO DA TABELA SUPERIOR (SEM A COLUNA NIVELAR — MARCA + CABEDAL + DADOS)
@@ -3209,24 +3521,24 @@ function renderTabProgramacao() {
 
   const buildGeneralSummaryRowsHtml = () => {
     const autoControlBox = `
-      <td colspan="2" rowspan="8" class="sticky-col-1 bg-slate-900 text-white p-3 border-r border-b-2 border-slate-700 align-middle text-left">
-        <div class="space-y-2">
+      <td colspan="2" rowspan="8" class="sticky-col-1 bg-slate-50 dark:bg-slate-900/95 text-slate-800 dark:text-slate-100 p-3 border-r border-b-2 border-slate-300 dark:border-slate-700 align-middle text-left shadow-xs">
+        <div class="space-y-2.5">
           <div class="flex items-center space-x-1.5">
-            <span class="w-2 h-2 rounded-full ${unLeveledWeeksCount > 0 ? 'bg-red-500 animate-ping' : 'bg-emerald-400'}"></span>
-            <span class="text-[10px] font-black uppercase tracking-wider ${unLeveledWeeksCount > 0 ? 'text-red-400' : 'text-emerald-300'}">
+            <span class="w-2 h-2 rounded-full ${unLeveledWeeksCount > 0 ? 'bg-rose-500 animate-ping' : 'bg-emerald-500'}"></span>
+            <span class="text-[10px] font-black uppercase tracking-wider ${unLeveledWeeksCount > 0 ? 'text-rose-600 dark:text-rose-400' : 'text-emerald-700 dark:text-emerald-400'}">
               ${unLeveledWeeksCount > 0 ? 'Precisa de Nivelamento' : 'Nivelamento Automático'}
             </span>
           </div>
-          <p class="text-[10px] text-slate-300 leading-snug whitespace-normal">
-            UMBRO: <strong>${autoBrandMetaDia.UMBRO.toLocaleString('pt-BR')}</strong> • FILA: <strong>${autoBrandMetaDia.FILA.toLocaleString('pt-BR')}</strong> • ASICS: <strong>${autoBrandMetaDia.ASICS.toLocaleString('pt-BR')}</strong> prs/d
+          <p class="text-[10px] text-slate-600 dark:text-slate-300 leading-snug whitespace-normal bg-white dark:bg-slate-800/80 border border-slate-200/90 dark:border-slate-700/80 rounded-lg px-2 py-1.5">
+            UMBRO: <strong class="text-slate-900 dark:text-white">${Math.round(getEffectiveBrandMetaDiaDisplay('UMBRO')).toLocaleString('pt-BR')}</strong> • FILA: <strong class="text-slate-900 dark:text-white">${Math.round(getEffectiveBrandMetaDiaDisplay('FILA')).toLocaleString('pt-BR')}</strong> • ASICS: <strong class="text-slate-900 dark:text-white">${Math.round(getEffectiveBrandMetaDiaDisplay('ASICS')).toLocaleString('pt-BR')}</strong> prs/d
           </p>
           <div class="flex flex-col gap-1.5">
             <button type="button" onclick="openProgLevelingDrawer()"
-              class="w-full px-2.5 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-[10px] uppercase tracking-wide cursor-pointer transition shadow-xs">
+              class="w-full px-2.5 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-bold text-[10px] uppercase tracking-wide cursor-pointer transition shadow-2xs">
               ✎ Adicionar / Sobrescrever Meta
             </button>
             <button type="button" onclick="resetProgramacaoAutoSettings()"
-              class="w-full px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold text-[9.5px] uppercase tracking-wide cursor-pointer transition">
+              class="w-full px-2.5 py-1 rounded-lg bg-white hover:bg-slate-100 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-300 dark:border-slate-600 font-semibold text-[9.5px] uppercase tracking-wide cursor-pointer transition">
               ↻ Restaurar Automático
             </button>
           </div>
@@ -3236,13 +3548,13 @@ function renderTabProgramacao() {
 
     // Coluna "NIVELAR META / CAP." adicionada no lado esquerdo dos rótulos do quadro inferior (Imagem 2)
     const generalNivelarColTd = `
-      <td colspan="2" rowspan="8" class="bg-slate-950 text-white px-2 py-2 text-center border-l-2 border-r border-b-2 border-slate-700 align-middle">
+      <td colspan="2" rowspan="8" class="bg-slate-100/90 dark:bg-slate-800/90 text-slate-800 dark:text-slate-100 px-2.5 py-2 text-center border-l border-r border-b-2 border-slate-300 dark:border-slate-700 align-middle">
         <div class="flex flex-col items-center justify-center space-y-2">
-          <div class="text-[9.5px] font-black uppercase tracking-wider leading-tight">
-            NIVELAR<br><span class="text-amber-400 text-[8.5px]">META / CAP.</span>
+          <div class="text-[9.5px] font-extrabold uppercase tracking-wider leading-tight text-slate-700 dark:text-slate-200">
+            NIVELAR<br><span class="text-blue-600 dark:text-blue-400 font-bold text-[8.5px]">META / CAP.</span>
           </div>
           <button type="button" onclick="openProgLevelingDrawer()" title="Adicionar ou sobrescrever Meta e Capacidade"
-            class="w-full px-2 py-1.5 rounded ${unLeveledWeeksCount > 0 ? 'bg-red-600 hover:bg-red-500 text-white' : 'bg-slate-800 hover:bg-blue-600 text-slate-100'} text-[9px] font-black uppercase tracking-tight cursor-pointer transition shadow-xs">
+            class="w-full px-2 py-1.5 rounded-lg ${unLeveledWeeksCount > 0 ? 'bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-300 dark:bg-rose-950/70 dark:text-rose-300 dark:border-rose-800' : 'bg-white hover:bg-blue-50 text-slate-700 border border-slate-300 dark:bg-slate-900 dark:text-slate-200 dark:border-slate-600'} text-[9px] font-extrabold uppercase tracking-tight cursor-pointer transition shadow-2xs">
             ${unLeveledWeeksCount > 0 ? '⚠ Nivelar' : '✎ Meta/Cap'}
           </button>
         </div>
@@ -3356,13 +3668,13 @@ function renderTabProgramacao() {
 
     // Coluna "NIVELAR META / CAP." adicionada no lado esquerdo dos rótulos de cada bloco de marca (Imagem 2)
     const brandNivelarColTd = `
-      <td colspan="2" rowspan="6" class="bg-slate-950 text-white px-2 py-2 text-center border-t-2 border-l-2 border-r border-b-2 border-slate-700 align-middle">
+      <td colspan="2" rowspan="6" class="bg-slate-100/90 dark:bg-slate-800/90 text-slate-800 dark:text-slate-100 px-2.5 py-2 text-center border-t-2 border-l border-r border-b-2 border-slate-300 dark:border-slate-700 align-middle">
         <div class="flex flex-col items-center justify-center space-y-1.5">
-          <div class="text-[9px] font-black uppercase tracking-wider leading-tight">
-            NIVELAR<br><span class="text-amber-400 text-[8px]">META / CAP.</span>
+          <div class="text-[9px] font-extrabold uppercase tracking-wider leading-tight text-slate-700 dark:text-slate-200">
+            NIVELAR<br><span class="text-blue-600 dark:text-blue-400 font-bold text-[8px]">META / CAP.</span>
           </div>
           <button type="button" onclick="openProgLevelingDrawer()" title="Ajustar Meta dia e Capacidade de ${brand}"
-            class="w-full px-2 py-1 rounded ${brandUnlevCount > 0 ? 'bg-red-600 hover:bg-red-500 text-white' : 'bg-slate-800 hover:bg-blue-600 text-slate-100'} text-[8.5px] font-black uppercase tracking-tight cursor-pointer transition">
+            class="w-full px-2 py-1 rounded-lg ${brandUnlevCount > 0 ? 'bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-300 dark:bg-rose-950/70 dark:text-rose-300 dark:border-rose-800' : 'bg-white hover:bg-blue-50 text-slate-700 border border-slate-300 dark:bg-slate-900 dark:text-slate-200 dark:border-slate-600'} text-[8.5px] font-extrabold uppercase tracking-tight cursor-pointer transition shadow-2xs">
             ${brandUnlevCount > 0 ? '⚠ Nivelar' : '✎ Meta/Cap'}
           </button>
         </div>
@@ -3373,7 +3685,7 @@ function renderTabProgramacao() {
       <td colspan="2" rowspan="6" class="sticky-col-1 ${brandBadgeStyles.cardBg} px-3 py-2 text-center border-r border-b-2 align-middle shadow-sm">
         <div class="font-black text-base tracking-wider">${brand}</div>
         <div class="text-[10px] font-bold ${brandBadgeStyles.subTxt} mt-0.5 font-excel">
-          Meta Auto: ${Math.round(autoBrandMetaDia[brand]).toLocaleString('pt-BR')} prs/d
+          Meta Dia: ${Math.round(getEffectiveBrandMetaDiaDisplay(brand)).toLocaleString('pt-BR')} prs/d
         </div>
         ${statusTag}
       </td>
@@ -3464,4 +3776,10 @@ function renderTabProgramacao() {
   `;
 
   initResizableColumns();
+
+  const newWrapper = container.querySelector('.desktop-matrix-wrapper');
+  if (newWrapper && (savedScrollTop > 0 || savedScrollLeft > 0)) {
+    newWrapper.scrollTop = savedScrollTop;
+    newWrapper.scrollLeft = savedScrollLeft;
+  }
 }

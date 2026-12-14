@@ -10,7 +10,15 @@ function scheduleTabRender(animate = false) {
   if (renderRafId) cancelAnimationFrame(renderRafId);
   renderRafId = requestAnimationFrame(() => {
     renderRafId = null;
+    const prevWrap = document.querySelector('#cardsFeedContainer .desktop-matrix-wrapper');
+    const st = prevWrap ? prevWrap.scrollTop : 0;
+    const sl = prevWrap ? prevWrap.scrollLeft : 0;
     renderCurrentTab();
+    const nextWrap = document.querySelector('#cardsFeedContainer .desktop-matrix-wrapper');
+    if (nextWrap && (st > 0 || sl > 0)) {
+      nextWrap.scrollTop = st;
+      nextWrap.scrollLeft = sl;
+    }
     if (animate) {
       const feed = document.getElementById('cardsFeedContainer');
       if (feed) {
@@ -117,6 +125,12 @@ document.addEventListener('click', (e) => {
   const mDd = document.getElementById('entregaMesMonthDropdown');
   if (mWrapper && mDd && !mDd.classList.contains('hidden') && !mWrapper.contains(e.target)) {
     mDd.classList.add('hidden');
+  }
+
+  const pcAbWrapper = document.getElementById('planoCorteAbastecidoSelectorWrapper');
+  const pcAbDd = document.getElementById('planoCorteAbastecidoDropdown');
+  if (pcAbWrapper && pcAbDd && !pcAbDd.classList.contains('hidden') && !pcAbWrapper.contains(e.target)) {
+    pcAbDd.classList.add('hidden');
   }
 }, { passive: true });
 
@@ -356,6 +370,27 @@ function onProgramacaoBrandChange(val) {
 
 function onProgramacaoLinhaChange(val) {
   programacaoLinhaFilter = String(val || 'TODAS').trim().toUpperCase();
+  rebuildTabData('programacao');
+  renderTabProgramacao();
+}
+
+function switchProgramacaoSubTab(subTab) {
+  const nextSub = (subTab === 'serigrafia') ? 'serigrafia' : 'apoio';
+  if (programacaoSubTab === nextSub) return;
+  programacaoSubTab = nextSub;
+
+  const btnApoio = document.getElementById('btnProgSubTabApoio');
+  const btnSerig = document.getElementById('btnProgSubTabSerigrafia');
+  if (btnApoio && btnSerig) {
+    if (nextSub === 'serigrafia') {
+      btnSerig.className = "px-3 py-1.5 rounded-lg text-xs font-black bg-purple-600 text-white shadow-2xs cursor-pointer transition";
+      btnApoio.className = "px-3 py-1.5 rounded-lg text-xs font-bold text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white cursor-pointer transition";
+    } else {
+      btnApoio.className = "px-3 py-1.5 rounded-lg text-xs font-black bg-amber-500 text-slate-950 shadow-2xs cursor-pointer transition";
+      btnSerig.className = "px-3 py-1.5 rounded-lg text-xs font-bold text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white cursor-pointer transition";
+    }
+  }
+
   rebuildTabData('programacao');
   renderTabProgramacao();
 }

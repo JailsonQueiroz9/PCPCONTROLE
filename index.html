@@ -547,6 +547,34 @@
               </div>
             </div>
 
+            <!-- CAIXA SELETORA MULTI-SELEÇÃO DE STATUS ABASTECIDO (EXCLUSIVA PLANO DE CORTE) -->
+            <div class="relative hidden" id="planoCorteAbastecidoSelectorWrapper">
+              <button type="button" onclick="togglePlanoCorteAbastecidoDropdown(event)" id="btnPlanoCorteAbastecidoSelector"
+                class="inline-flex items-center space-x-2 px-3 py-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-emerald-500 rounded-xl text-xs font-bold text-slate-700 dark:text-slate-200 shadow-2xs cursor-pointer transition whitespace-nowrap">
+                <svg class="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                    d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                </svg>
+                <span id="planoCorteAbastecidoSelectorLabel">Status Abastecido</span>
+                <span id="planoCorteAbastecidoSelectorBadge" class="hidden px-1.5 py-0.2 rounded-full bg-emerald-600 text-white text-[10px] font-black">0</span>
+                <svg class="w-3.5 h-3.5 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path>
+                </svg>
+              </button>
+
+              <!-- Dropdown Popover Abastecido -->
+              <div id="planoCorteAbastecidoDropdown" onclick="event.stopPropagation()"
+                class="hidden absolute left-0 mt-1.5 w-72 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-2xl shadow-xl z-50 p-3 space-y-2.5">
+                <div class="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-2">
+                  <span class="text-[11px] font-black uppercase tracking-wider text-slate-700 dark:text-slate-200">Filtrar Abastecimento</span>
+                  <button type="button" onclick="clearPlanoCorteAbastecidoFilter()" class="text-[11px] font-bold text-rose-600 hover:underline cursor-pointer">
+                    Todos
+                  </button>
+                </div>
+                <div id="planoCorteAbastecidoOptionsList" class="max-h-60 overflow-y-auto space-y-1 pr-1"></div>
+              </div>
+            </div>
+
             <!-- CAIXA SELETORA MULTI-SELEÇÃO DE MESES (EXCLUSIVA ENTREGA DO MÊS) -->
             <div class="relative hidden" id="entregaMesMonthSelectorWrapper">
               <button type="button" onclick="toggleEntregaMesMonthDropdown(event)" id="btnEntregaMesMonthSelector"
@@ -577,8 +605,18 @@
               </div>
             </div>
 
-            <!-- FILTRO DE MARCA E LINHA NOVA (EXCLUSIVO PROGRAMAÇÃO) -->
-            <div class="relative hidden flex items-center gap-2" id="programacaoBrandFilterWrapper">
+            <!-- SUB-ABAS (APOIO / SERIGRAFIA) + FILTROS (EXCLUSIVO PROGRAMAÇÃO) -->
+            <div class="relative hidden flex items-center flex-wrap gap-2" id="programacaoBrandFilterWrapper">
+              <div class="inline-flex items-center p-1 bg-slate-200/80 dark:bg-slate-800/90 border border-slate-300/80 dark:border-slate-700 rounded-xl">
+                <button type="button" id="btnProgSubTabApoio" onclick="switchProgramacaoSubTab('apoio')"
+                  class="px-3 py-1.5 rounded-lg text-xs font-black bg-amber-500 text-slate-950 shadow-2xs cursor-pointer transition">
+                  Apoio
+                </button>
+                <button type="button" id="btnProgSubTabSerigrafia" onclick="switchProgramacaoSubTab('serigrafia')"
+                  class="px-3 py-1.5 rounded-lg text-xs font-bold text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white cursor-pointer transition">
+                  Serigrafia
+                </button>
+              </div>
               <select id="programacaoBrandSelect" onchange="onProgramacaoBrandChange(this.value)"
                 class="px-3 py-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-amber-500 rounded-xl text-xs font-bold text-slate-700 dark:text-slate-200 shadow-2xs cursor-pointer transition focus:outline-none">
                 <option value="TODAS">Marca: Todas</option>

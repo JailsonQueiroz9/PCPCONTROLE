@@ -462,6 +462,7 @@ function rebuildTabData(targetTab = currentTab) {
   // 5. PLANO DE CORTE
   if (targetTab === 'planoCorte') {
     const hasSelector = selectedApoioModeloFilter && selectedApoioModeloFilter.size > 0;
+    const hasAbastSelector = selectedPlanoCorteAbastecidoFilter && selectedPlanoCorteAbastecidoFilter.size > 0;
     const listPlanoCorte = [];
 
     for (let i = 0, len = rawApiRecords.length; i < len; i++) {
@@ -475,6 +476,11 @@ function rebuildTabData(targetTab = currentTab) {
         const aKey = `APOIO::${idx.apoio.toUpperCase()}`;
         const mKey = `MODELO::${idx.modelo.toUpperCase()}`;
         if (!selectedApoioModeloFilter.has(aKey) && !selectedApoioModeloFilter.has(mKey)) continue;
+      }
+
+      if (hasAbastSelector) {
+        const abNorm = String(idx.abastecido || '---').trim().toUpperCase();
+        if (!selectedPlanoCorteAbastecidoFilter.has(abNorm)) continue;
       }
 
       const qtdProgramada = parseNumericValue(item.QTD_PROGRAMADA || item['QTD._APOIO'] || item.QTD_A_CORTAR);
@@ -706,10 +712,11 @@ function rebuildTabData(targetTab = currentTab) {
         continue;
       }
 
-      const qty = getQtdApoioOnly(item);
+      const isSerigSub = (programacaoSubTab === 'serigrafia');
+      const qty = isSerigSub ? getSerigQty(item) : getQtdApoioOnly(item);
       if (qty <= 0) continue;
 
-      const dateKey = extractItemDate(item, 'apoio') || idx.dtEmbarque;
+      const dateKey = (isSerigSub ? extractItemDate(item, 'serigrafia') : extractItemDate(item, 'apoio')) || idx.dtEmbarque;
       if (dateKey) {
         const dNum = parseDateToNumber(dateKey);
         if (dNum < nStart || dNum > nEnd) continue;

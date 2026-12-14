@@ -41,6 +41,7 @@ let dataEntregaMes = [];
 let pcFilterStatusCorte = 'TODOS';
 let pcFilterStatusFinal = 'TODOS';
 let selectedApoioModeloFilter = new Set();
+let selectedPlanoCorteAbastecidoFilter = new Set();
 let customColumnWidths = {};
 
 let selectedEntregaMesMonths = new Set();
@@ -49,6 +50,7 @@ let dataProgramacao = [];
 let programacaoWeeksList = [];
 let programacaoBrandFilter = 'TODAS';
 let programacaoLinhaFilter = 'TODAS';
+let programacaoSubTab = 'apoio'; // 'apoio' (Qtd._Apoio) | 'serigrafia' (Serig_Saldo)
 
 
 const PROGRAMACAO_OVERRIDES_KEY = "PCP_PROGRAMACAO_OVERRIDES_V1";
