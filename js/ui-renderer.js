@@ -2923,11 +2923,105 @@ function applyBulkProgramacaoMetaCap(event) {
   openProgLevelingDrawer();
 }
 
+function saveDrawerInlineWeekEdit(scope, field, weekKey, rawVal) {
+  const subPrefix = (programacaoSubTab === 'serigrafia') ? 'SERIG::' : '';
+  const targetScope = (field === 'diasUteis') ? 'GERAL' : scope;
+  const k = `${subPrefix}${targetScope}|||${field}|||${weekKey}`;
+  const cleanStr = String(rawVal || '').trim();
+
+  if (cleanStr === '') {
+    delete programacaoSummaryParams[k];
+  } else {
+    const normalized = (cleanStr.includes(',') && cleanStr.includes('.'))
+      ? cleanStr.replace(/\./g, '').replace(',', '.')
+      : cleanStr.replace(',', '.');
+    const num = Number(normalized);
+    programacaoSummaryParams[k] = !isNaN(num) && num >= 0 ? num : 0;
+  }
+
+  try {
+    localStorage.setItem(PROGRAMACAO_SUMMARY_KEY, JSON.stringify(programacaoSummaryParams));
+  } catch (e) {}
+
+  renderTabProgramacao();
+  const listContainer = document.getElementById('bulkWeeksChecklistContainer');
+  if (listContainer) {
+    listContainer.innerHTML = renderBulkWeeksChecklistHtml(scope);
+  }
+}
+
+function renderBulkWeeksChecklistHtml(scope = 'UMBRO') {
+  const lv = computeProgramacaoLevelingData();
+  const isGeral = (scope === 'GERAL');
+  const bm = !isGeral ? lv.brandMatrices[scope] : null;
+
+  return programacaoWeeksList.map((w, idx) => {
+    const checked = selectedBulkWeeksSet.has(w.weekKey) ? 'checked' : '';
+    const metaVal = isGeral ? Math.round(lv.genMetaArr[idx] || 0) : Math.round(bm?.metaDiaArr[idx] || 0);
+    const diasVal = isGeral ? (lv.genDiasUteisArr[idx] || 0) : (bm?.diasUteisArr[idx] || 0);
+    const capVal = isGeral ? Math.round(lv.genCapArr[idx] || 0) : Math.round(bm?.capArr[idx] || 0);
+
+    const atrasoTag = w.isCompiledAtraso
+      ? `<span class="px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300 text-[8.5px] font-extrabold">Atraso</span>`
+      : '';
+
+    const editableInputsHtml = `
+      <div onclick="event.stopPropagation()" class="flex items-center justify-end gap-1 flex-shrink-0 font-excel text-[10px]">
+        ${atrasoTag}
+        <label title="Editar Meta Dia (prs)" class="inline-flex items-center px-1.5 py-0.5 rounded bg-blue-50 text-blue-700 dark:bg-blue-950/80 dark:text-blue-300 font-bold border border-blue-200 dark:border-blue-800/70 focus-within:ring-2 focus-within:ring-blue-500">
+          <span class="opacity-75 mr-0.5">M:</span>
+          <input type="number" step="1" min="0" value="${metaVal}"
+            onchange="saveDrawerInlineWeekEdit('${scope}', 'metaDia', '${w.weekKey}', this.value)"
+            onkeydown="if(event.key==='Enter'){event.preventDefault(); this.blur();}"
+            class="w-12 bg-transparent text-right font-black focus:outline-none text-blue-800 dark:text-blue-200">
+        </label>
+        <label title="Editar Dias Úteis" class="inline-flex items-center px-1.5 py-0.5 rounded bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300 font-bold border border-slate-200 dark:border-slate-700 focus-within:ring-2 focus-within:ring-blue-500">
+          <input type="number" step="any" min="0" value="${diasVal}"
+            onchange="saveDrawerInlineWeekEdit('${scope}', 'diasUteis', '${w.weekKey}', this.value)"
+            onkeydown="if(event.key==='Enter'){event.preventDefault(); this.blur();}"
+            class="w-7 bg-transparent text-right font-black focus:outline-none text-slate-900 dark:text-white">
+          <span class="opacity-75 ml-0.5">d</span>
+        </label>
+        <label title="Editar Capacidade Semanal" class="inline-flex items-center px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 dark:bg-emerald-950/80 dark:text-emerald-300 font-bold border border-emerald-200 dark:border-emerald-800/70 focus-within:ring-2 focus-within:ring-emerald-500">
+          <span class="opacity-75 mr-0.5">Cap:</span>
+          <input type="number" step="1" min="0" value="${capVal}"
+            onchange="saveDrawerInlineWeekEdit('${scope}', 'capacidade', '${w.weekKey}', this.value)"
+            onkeydown="if(event.key==='Enter'){event.preventDefault(); this.blur();}"
+            class="w-14 bg-transparent text-right font-black focus:outline-none text-emerald-800 dark:text-emerald-200">
+        </label>
+      </div>
+    `;
+
+    return `
+      <div class="flex items-center justify-between gap-1.5 px-2 py-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800/80 select-none transition">
+        <label class="flex items-center space-x-2 min-w-0 cursor-pointer flex-1">
+          <input type="checkbox" value="${w.weekKey}" ${checked}
+            onchange="toggleBulkWeekCheckbox('${w.weekKey}', this.checked)"
+            class="bulk-week-checkbox w-3.5 h-3.5 rounded accent-blue-600 cursor-pointer flex-shrink-0">
+          <span class="text-[11.5px] font-bold text-slate-800 dark:text-slate-200 whitespace-nowrap">
+            ${w.monthName} — Sem. ${w.weekLabel}
+          </span>
+        </label>
+        ${editableInputsHtml}
+      </div>
+    `;
+  }).join('');
+}
+
+function onBulkScopeChange(newScope) {
+  const listContainer = document.getElementById('bulkWeeksChecklistContainer');
+  if (listContainer) {
+    listContainer.innerHTML = renderBulkWeeksChecklistHtml(newScope);
+  }
+}
+
 function openProgLevelingDrawer() {
   const drawer = document.getElementById('progLevelingDrawer');
   const backdrop = document.getElementById('progLevelingBackdrop');
   const body = document.getElementById('progLevelingDrawerBody');
   if (!drawer || !body) return;
+
+  const prevScope = document.getElementById('bulkScopeSelect')?.value || 'UMBRO';
 
   // Mantém seleção anterior válida ou inicializa vazia para o usuário marcar as semanas desejadas
   const validKeys = new Set(programacaoWeeksList.map(w => w.weekKey));
@@ -2935,25 +3029,7 @@ function openProgLevelingDrawer() {
     if (!validKeys.has(k)) selectedBulkWeeksSet.delete(k);
   });
 
-  const weeksChecklistHtml = programacaoWeeksList.map(w => {
-    const checked = selectedBulkWeeksSet.has(w.weekKey) ? 'checked' : '';
-    const atrasoTag = w.isCompiledAtraso
-      ? `<span class="px-1.5 py-0.2 rounded bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300 text-[9px] font-extrabold">Atraso</span>`
-      : '';
-    return `
-      <label class="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800/80 cursor-pointer select-none transition">
-        <span class="flex items-center space-x-2 min-w-0">
-          <input type="checkbox" value="${w.weekKey}" ${checked}
-            onchange="toggleBulkWeekCheckbox('${w.weekKey}', this.checked)"
-            class="bulk-week-checkbox w-3.5 h-3.5 rounded accent-blue-600 cursor-pointer flex-shrink-0">
-          <span class="text-[11px] font-bold text-slate-800 dark:text-slate-200 truncate">
-            ${w.monthName} — Semana ${w.weekLabel}
-          </span>
-        </span>
-        ${atrasoTag}
-      </label>
-    `;
-  }).join('');
+  const weeksChecklistHtml = renderBulkWeeksChecklistHtml(prevScope);
 
   body.innerHTML = `
     <form onsubmit="applyBulkProgramacaoMetaCap(event)" class="bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-2xl p-3.5 space-y-3">
@@ -2966,11 +3042,11 @@ function openProgLevelingDrawer() {
 
       <div>
         <label class="text-[10.5px] font-bold text-slate-500 dark:text-slate-400 block mb-1">Marca / Escopo</label>
-        <select id="bulkScopeSelect" class="w-full bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg p-2 font-bold text-slate-900 dark:text-white">
-          <option value="UMBRO">UMBRO</option>
-          <option value="FILA">FILA</option>
-          <option value="ASICS">ASICS</option>
-          <option value="GERAL">TOTAL GERAL</option>
+        <select id="bulkScopeSelect" onchange="onBulkScopeChange(this.value)" class="w-full bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg p-2 font-bold text-slate-900 dark:text-white">
+          <option value="UMBRO" ${prevScope === 'UMBRO' ? 'selected' : ''}>UMBRO</option>
+          <option value="FILA" ${prevScope === 'FILA' ? 'selected' : ''}>FILA</option>
+          <option value="ASICS" ${prevScope === 'ASICS' ? 'selected' : ''}>ASICS</option>
+          <option value="GERAL" ${prevScope === 'GERAL' ? 'selected' : ''}>TOTAL GERAL</option>
         </select>
       </div>
 
@@ -2991,7 +3067,7 @@ function openProgLevelingDrawer() {
               Limpar seleção
             </button>
           </div>
-          <div class="max-h-44 overflow-y-auto p-1.5 space-y-0.5">
+          <div id="bulkWeeksChecklistContainer" class="max-h-[42vh] min-h-[260px] overflow-y-auto p-1.5 space-y-1">
             ${weeksChecklistHtml}
           </div>
         </div>
