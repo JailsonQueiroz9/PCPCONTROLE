@@ -458,6 +458,11 @@ function renderDesktopMatrix() {
   });
   const sortedKeys = Array.from(groupsMap.keys()).sort(compareApoioKeys);
 
+  const todayNumMatrix = parseDateToNumber(getTodayFormatted());
+  const futureDateFlags = datesList.map(dk => parseDateToNumber(dk) >= todayNumMatrix);
+  const diasUteisFuturosMatrix = futureDateFlags.filter(Boolean).length;
+  const divisorDiasUteis = diasUteisFuturosMatrix > 0 ? diasUteisFuturosMatrix : datesList.length;
+
   const thead = `
     <tr class="bg-slate-900 text-white text-[10px] uppercase tracking-wider">
       <th class="sticky-col-1 bg-slate-900 px-3 py-2.5 text-left border-b border-r border-slate-700 min-w-[72px]">${firstColLabel}</th>
@@ -476,12 +481,15 @@ function renderDesktopMatrix() {
       <th class="px-2.5 py-2.5 text-center border-b border-r border-slate-700">Solado</th>
       <th class="px-2.5 py-2.5 text-left border-b border-r border-slate-700">Família</th>
       ${datesList.map(d => `<th class="px-2.5 py-2.5 text-center border-b border-r border-slate-700 font-excel whitespace-nowrap">${d}</th>`).join('')}
-      <th class="px-3 py-2.5 text-center border-b border-slate-700 bg-blue-950 text-blue-300">Total Geral</th>
+      <th class="px-3 py-2.5 text-center border-b border-r border-slate-700 bg-blue-950 text-blue-300">Total Geral</th>
+      <th class="px-2.5 py-2.5 text-center border-b border-r border-slate-700 bg-emerald-950 text-emerald-300 leading-tight" title="Média Diária (Volume no prazo ÷ dias úteis)">Média<br>Diária</th>
+      <th class="px-2.5 py-2.5 text-center border-b border-slate-700 bg-purple-950 text-purple-300 leading-tight" title="Média c/ Atraso (Volume total ÷ dias úteis)">Média<br>c/ Atraso</th>
     </tr>
   `;
 
   let tbody = "";
   let grandTotal = 0;
+  let grandTotalPrazo = 0;
   const grandDateSums = new Int32Array(datesList.length);
   const fixedColSpan = isRetorno ? 15 : 14;
 
@@ -489,13 +497,16 @@ function renderDesktopMatrix() {
     const rows = groupsMap.get(gKey);
     const groupDateSums = new Int32Array(datesList.length);
     let groupTotal = 0;
+    let groupTotalPrazo = 0;
 
     rows.forEach(r => {
       let rowSum = 0;
+      let rowPrazoSum = 0;
       const dateCells = datesList.map((dk, i) => {
         const val = r.dates[dk] || 0;
         if (val > 0) {
           rowSum += val;
+          if (futureDateFlags[i]) rowPrazoSum += val;
           groupDateSums[i] += val;
           grandDateSums[i] += val;
 
@@ -511,7 +522,12 @@ function renderDesktopMatrix() {
       }).join('');
 
       groupTotal += rowSum;
+      groupTotalPrazo += rowPrazoSum;
       grandTotal += rowSum;
+      grandTotalPrazo += rowPrazoSum;
+
+      const rowMediaDiaria = divisorDiasUteis > 0 ? Math.round(rowPrazoSum / divisorDiasUteis) : 0;
+      const rowMediaComAtraso = divisorDiasUteis > 0 ? Math.round(rowSum / divisorDiasUteis) : rowSum;
 
       const solaInfo = getConsolidatedRowSola(r);
       let solaBadge = `<span class="text-slate-400">---</span>`;
@@ -542,24 +558,32 @@ function renderDesktopMatrix() {
           <td class="px-2.5 py-1.5 text-center border-b border-r border-slate-200 dark:border-slate-800">${solaBadge}</td>
           <td class="px-2.5 py-1.5 text-left text-slate-600 dark:text-slate-400 border-b border-r border-slate-200 dark:border-slate-800 whitespace-nowrap">${r.familia || ''}</td>
           ${dateCells}
-          <td class="px-3 py-1.5 text-center font-black font-excel text-blue-600 dark:text-blue-400 border-b border-slate-200 dark:border-slate-800 bg-blue-50/40 dark:bg-blue-950/20">${rowSum.toLocaleString('pt-BR')}</td>
+          <td class="px-3 py-1.5 text-center font-black font-excel text-blue-600 dark:text-blue-400 border-b border-r border-slate-200 dark:border-slate-800 bg-blue-50/40 dark:bg-blue-950/20">${rowSum.toLocaleString('pt-BR')}</td>
+          <td class="px-2.5 py-1.5 text-center font-bold font-excel text-emerald-700 dark:text-emerald-400 border-b border-r border-slate-200 dark:border-slate-800 bg-emerald-50/40 dark:bg-emerald-950/20">${rowMediaDiaria > 0 ? rowMediaDiaria.toLocaleString('pt-BR') : '-'}</td>
+          <td class="px-2.5 py-1.5 text-center font-bold font-excel text-purple-700 dark:text-purple-400 border-b border-slate-200 dark:border-slate-800 bg-purple-50/40 dark:bg-purple-950/20">${rowMediaComAtraso > 0 ? rowMediaComAtraso.toLocaleString('pt-BR') : '-'}</td>
         </tr>
       `;
     });
 
     const subCells = datesList.map((_, i) => `<td class="px-2.5 py-1.5 text-center font-bold font-excel border-b border-r border-slate-300 dark:border-slate-700">${groupDateSums[i] > 0 ? groupDateSums[i].toLocaleString('pt-BR') : ''}</td>`).join('');
+    const groupMediaDiaria = divisorDiasUteis > 0 ? Math.round(groupTotalPrazo / divisorDiasUteis) : 0;
+    const groupMediaComAtraso = divisorDiasUteis > 0 ? Math.round(groupTotal / divisorDiasUteis) : groupTotal;
 
     tbody += `
       <tr class="bg-slate-200/80 dark:bg-slate-800/90 text-slate-900 dark:text-white text-xs font-extrabold">
         <td colspan="2" class="sticky-col-1 bg-slate-200 dark:bg-slate-800 px-3 py-1.5 border-b border-r border-slate-300 dark:border-slate-700">Subtotal ${gKey}</td>
         <td colspan="${fixedColSpan - 2}" class="px-2 py-1.5 border-b border-r border-slate-300 dark:border-slate-700"></td>
         ${subCells}
-        <td class="px-3 py-1.5 text-center font-excel text-blue-700 dark:text-blue-300 border-b border-slate-300 dark:border-slate-700">${groupTotal.toLocaleString('pt-BR')}</td>
+        <td class="px-3 py-1.5 text-center font-excel text-blue-700 dark:text-blue-300 border-b border-r border-slate-300 dark:border-slate-700">${groupTotal.toLocaleString('pt-BR')}</td>
+        <td class="px-2.5 py-1.5 text-center font-excel text-emerald-700 dark:text-emerald-300 border-b border-r border-slate-300 dark:border-slate-700">${groupMediaDiaria.toLocaleString('pt-BR')}</td>
+        <td class="px-2.5 py-1.5 text-center font-excel text-purple-700 dark:text-purple-300 border-b border-slate-300 dark:border-slate-700">${groupMediaComAtraso.toLocaleString('pt-BR')}</td>
       </tr>
     `;
   });
 
   const grandCells = datesList.map((_, i) => `<td class="px-2.5 py-2 text-center font-black font-excel border-r border-slate-700">${grandDateSums[i] > 0 ? grandDateSums[i].toLocaleString('pt-BR') : ''}</td>`).join('');
+  const grandMediaDiaria = divisorDiasUteis > 0 ? Math.round(grandTotalPrazo / divisorDiasUteis) : 0;
+  const grandMediaComAtraso = divisorDiasUteis > 0 ? Math.round(grandTotal / divisorDiasUteis) : grandTotal;
 
   const matrixWrapperStyle = isRetorno
     ? 'style="height: calc(100vh - 76px); max-height: calc(100vh - 76px);"'
@@ -576,7 +600,9 @@ function renderDesktopMatrix() {
               <td colspan="2" class="sticky-col-1 bg-slate-900 px-3 py-2 border-r border-slate-700">TOTAL GERAL</td>
               <td colspan="${fixedColSpan - 2}" class="px-2 py-2 border-r border-slate-700"></td>
               ${grandCells}
-              <td class="px-3 py-2 text-center font-excel text-blue-400">${grandTotal.toLocaleString('pt-BR')}</td>
+              <td class="px-3 py-2 text-center font-excel text-blue-400 border-r border-slate-700">${grandTotal.toLocaleString('pt-BR')}</td>
+              <td class="px-2.5 py-2 text-center font-excel text-emerald-400 border-r border-slate-700">${grandMediaDiaria.toLocaleString('pt-BR')}</td>
+              <td class="px-2.5 py-2 text-center font-excel text-purple-400">${grandMediaComAtraso.toLocaleString('pt-BR')}</td>
             </tr>
           </tbody>
         </table>
@@ -1602,9 +1628,10 @@ function getFollowCellProps(val) {
   }
 
   const hasOC = /\bOC\b/.test(up) || up.includes(' OC ');
+  const hasFaltaFatura = up.includes('FALTA FATURA');
   const hasNF = /\bNF\b/.test(up) || up.includes(' NF ') || up.includes('NF-');
 
-  if (hasOC) {
+  if (hasOC || hasFaltaFatura) {
     return {
       tdClass: 'bg-red-600 text-white font-bold',
       text: clean,
@@ -1651,9 +1678,10 @@ function getFollowSquareProps(val) {
   }
 
   const hasOC = /\bOC\b/.test(up) || up.includes(' OC ');
+  const hasFaltaFatura = up.includes('FALTA FATURA');
   const hasNF = /\bNF\b/.test(up) || up.includes(' NF ') || up.includes('NF-');
 
-  if (hasOC) {
+  if (hasOC || hasFaltaFatura) {
     return {
       squareClass: 'bg-red-600 border border-red-700 shadow-2xs',
       label: '',
@@ -1887,6 +1915,7 @@ function buildSidebarFollowCardHtml(label, rawVal) {
 
   const up = clean.toUpperCase();
   const hasOC = /\bOC\b/.test(up) || up.includes(' OC ');
+  const hasFaltaFatura = up.includes('FALTA FATURA');
   const hasNF = /\bNF\b/.test(up) || up.includes(' NF ') || up.includes('NF-');
 
   let dotClass = 'bg-white border border-slate-400';
@@ -1895,7 +1924,7 @@ function buildSidebarFollowCardHtml(label, rawVal) {
   if (up === 'MP OK' || up === 'OK') {
     dotClass = 'bg-emerald-600';
     boxClass = 'bg-emerald-50/70 dark:bg-emerald-950/30 border-emerald-200 dark:border-emerald-800/70 text-emerald-900 dark:text-emerald-200';
-  } else if (hasOC) {
+  } else if (hasOC || hasFaltaFatura) {
     dotClass = 'bg-red-600';
     boxClass = 'bg-red-50/70 dark:bg-red-950/30 border-red-200 dark:border-red-800/70 text-red-900 dark:text-red-200';
   } else if (hasNF) {

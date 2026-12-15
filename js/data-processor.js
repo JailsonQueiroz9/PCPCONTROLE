@@ -850,6 +850,17 @@ function sortCurrentDataset() {
     dataPlanoCorte.sort((a, b) => {
       const cmp = compareApoioKeys(a.apoio, b.apoio);
       if (cmp !== 0) return cmp;
+
+      const hasDateA = a.dataOriginal && a.dataOriginal !== '---';
+      const hasDateB = b.dataOriginal && b.dataOriginal !== '---';
+      if (hasDateA !== hasDateB) return hasDateA ? -1 : 1;
+
+      if (hasDateA && hasDateB) {
+        const dA = parseDateToNumber(a.dataOriginal);
+        const dB = parseDateToNumber(b.dataOriginal);
+        if (dA !== dB) return sortDescending ? (dA - dB) : (dB - dA);
+      }
+
       return String(a.ordem || '').localeCompare(String(b.ordem || ''), undefined, { numeric: true });
     });
   } else if (currentTab === 'programacao') {

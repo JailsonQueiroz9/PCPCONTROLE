@@ -1,4 +1,4 @@
-const CACHE_NAME = 'pcp-itb-v28-heijunka-print';
+const CACHE_NAME = 'pcp-itb-v31-follow-tecelagem-red';
 const STATIC_ASSETS = [
   './',
   './index.html',

@@ -601,6 +601,11 @@ function buildConsolidatedTableHtml(targetTab = currentTab) {
     });
     const sortedGroupKeys = Array.from(groupsMap.keys()).sort(compareApoioKeys);
 
+    const todayNumExp = parseDateToNumber(getTodayFormatted());
+    const futureFlagsExp = printDatesList.map(dk => parseDateToNumber(dk) >= todayNumExp);
+    const diasFuturosExp = futureFlagsExp.filter(Boolean).length;
+    const divisorDiasExp = diasFuturosExp > 0 ? diasFuturosExp : printDatesList.length;
+
     let headersHtml = `
       <tr>
         <th style="text-align:left;">${firstColHeader}</th>
@@ -618,24 +623,30 @@ function buildConsolidatedTableHtml(targetTab = currentTab) {
         <th style="text-align:left;">FAMÍLIA</th>
         ${printDatesList.map(d => `<th>${d}</th>`).join('')}
         <th>Total geral</th>
+        <th>Média Diária</th>
+        <th>Média c/ Atraso</th>
       </tr>
     `;
 
     let bodyRows = "";
     let grandTotal = 0;
+    let grandTotalPrazo = 0;
     const grandDateSums = new Int32Array(printDatesList.length);
 
     sortedGroupKeys.forEach(gKey => {
       const rows = groupsMap.get(gKey);
       const groupDateSums = new Int32Array(printDatesList.length);
       let groupTotal = 0;
+      let groupTotalPrazo = 0;
 
       rows.forEach(r => {
         let rowSum = 0;
+        let rowPrazoSum = 0;
         let dateCells = printDatesList.map((dk, i) => {
           const val = r.dates[dk] || 0;
           if (val > 0) {
             rowSum += val;
+            if (futureFlagsExp[i]) rowPrazoSum += val;
             groupDateSums[i] += val;
             grandDateSums[i] += val;
 
@@ -650,7 +661,12 @@ function buildConsolidatedTableHtml(targetTab = currentTab) {
         }).join('');
 
         groupTotal += rowSum;
+        groupTotalPrazo += rowPrazoSum;
         grandTotal += rowSum;
+        grandTotalPrazo += rowPrazoSum;
+
+        const rMedDiaria = divisorDiasExp > 0 ? Math.round(rowPrazoSum / divisorDiasExp) : 0;
+        const rMedAtraso = divisorDiasExp > 0 ? Math.round(rowSum / divisorDiasExp) : rowSum;
 
         const solaInfo = getConsolidatedRowSola(r);
         let solaColClass = '';
@@ -675,21 +691,31 @@ function buildConsolidatedTableHtml(targetTab = currentTab) {
             <td style="text-align:left;">${r.familia || ''}</td>
             ${dateCells}
             <td style="font-weight:bold;">${rowSum > 0 ? rowSum : ''}</td>
+            <td>${rMedDiaria > 0 ? rMedDiaria : ''}</td>
+            <td>${rMedAtraso > 0 ? rMedAtraso : ''}</td>
           </tr>
         `;
       });
 
       let subCells = printDatesList.map((_, i) => `<td>${groupDateSums[i] > 0 ? groupDateSums[i] : ''}</td>`).join('');
+      const gMedDiaria = divisorDiasExp > 0 ? Math.round(groupTotalPrazo / divisorDiasExp) : 0;
+      const gMedAtraso = divisorDiasExp > 0 ? Math.round(groupTotal / divisorDiasExp) : groupTotal;
+
       bodyRows += `
         <tr class="subtotal">
           <td colspan="13" style="text-align:left;"><strong>${gKey} Total</strong></td>
           ${subCells}
           <td><strong>${groupTotal > 0 ? groupTotal : ''}</strong></td>
+          <td><strong>${gMedDiaria > 0 ? gMedDiaria : ''}</strong></td>
+          <td><strong>${gMedAtraso > 0 ? gMedAtraso : ''}</strong></td>
         </tr>
       `;
     });
 
     let grandCells = printDatesList.map((_, i) => `<td>${grandDateSums[i] > 0 ? grandDateSums[i] : ''}</td>`).join('');
+    const totMedDiaria = divisorDiasExp > 0 ? Math.round(grandTotalPrazo / divisorDiasExp) : 0;
+    const totMedAtraso = divisorDiasExp > 0 ? Math.round(grandTotal / divisorDiasExp) : grandTotal;
+
     return `
       <table>
         <thead>${headersHtml}</thead>
@@ -699,6 +725,8 @@ function buildConsolidatedTableHtml(targetTab = currentTab) {
             <td colspan="13" style="text-align:left;">TOTAL GERAL</td>
             ${grandCells}
             <td>${grandTotal}</td>
+            <td>${totMedDiaria}</td>
+            <td>${totMedAtraso}</td>
           </tr>
         </tbody>
       </table>
