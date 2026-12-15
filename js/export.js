@@ -246,7 +246,13 @@ function buildConsolidatedTableHtml(targetTab = currentTab) {
       `;
     }).join('');
 
-    const subModeTitle = lv.isSerigSubTab ? 'SERIGRAFIA (SERIG_SALDO)' : 'APOIO (QTD._APOIO)';
+    const subModeTitles = {
+      apoio:      'APOIO (QTD._APOIO)',
+      serigrafia: 'SERIGRAFIA (SERIG_SALDO)',
+      costura:    'COSTURA (PROD_COSTURA)',
+      montagem:   'MONTAGEM (PROD._MONTA.)'
+    };
+    const subModeTitle = subModeTitles[programacaoSubTab] || 'APOIO (QTD._APOIO)';
 
     return `
       <h3 style="margin: 0 0 4px 0; font-size: 9px; text-transform: uppercase;">MODO: ${subModeTitle} • MARCA: ${programacaoBrandFilter}</h3>

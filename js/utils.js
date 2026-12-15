@@ -560,3 +560,43 @@ function getQtdApoioOnly(item) {
   }
   return 0;
 }
+
+function getProdCosturaQty(item) {
+  if (!item) return 0;
+  const directKeys = ['Prod_Costura', 'PROD_COSTURA', 'PROD COSTURA', 'Prod Costura', 'PROD._COSTURA', 'PROD. COSTURA', 'PRODCOSTURA'];
+  for (const k of directKeys) {
+    if (item[k] !== undefined && item[k] !== null && String(item[k]).trim() !== '') {
+      return parseNumericValue(item[k]);
+    }
+  }
+  for (const key in item) {
+    const norm = key.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toUpperCase().replace(/[\s_\.]/g, '');
+    if (norm === 'PRODCOSTURA') {
+      return parseNumericValue(item[key]);
+    }
+  }
+  return 0;
+}
+
+function getProdMontagemQty(item) {
+  if (!item) return 0;
+  const directKeys = [
+    'Prod._Monta.', 'PROD._MONTA.', 'PROD_MONTA', 'Prod._Monta', 'PROD._MONTA',
+    'PROD. MONTA.', 'PROD. MONTA', 'Prod. Monta.', 'Prod. Monta', 'PRODMONTA',
+    'PROD_MONTAGEM', 'PROD._MONTAGEM', 'SALDO_MONTA', 'SALDO_MONTAGEM', 'QTD_MONTAGEM', 'QTD._MONTA.'
+  ];
+  for (const k of directKeys) {
+    if (item[k] !== undefined && item[k] !== null && String(item[k]).trim() !== '') {
+      const val = parseNumericValue(item[k]);
+      if (val > 0) return val;
+    }
+  }
+  for (const key in item) {
+    const norm = key.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toUpperCase().replace(/[\s_\.]/g, '');
+    if (norm === 'PRODMONTA' || norm === 'PRODMONTAGEM' || norm === 'SALDOMONTA' || norm === 'SALDOMONTAGEM' || norm === 'QTDMONTAGEM' || norm === 'QTDMONTA') {
+      const val = parseNumericValue(item[key]);
+      if (val > 0) return val;
+    }
+  }
+  return 0;
+}

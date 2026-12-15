@@ -1,4 +1,4 @@
-const CACHE_NAME = 'pcp-itb-v34-heijunka-drawer-expanded';
+const CACHE_NAME = 'pcp-itb-v36-heijunka-full-montagem';
 const STATIC_ASSETS = [
   './',
   './index.html',

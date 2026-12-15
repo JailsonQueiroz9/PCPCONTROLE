@@ -2555,7 +2555,7 @@ function openProgramacaoWeekSidebar(encodedLinha, encodedCabedal, weekKey, weekL
     listContainer.innerHTML = `<div class="p-8 text-center text-slate-500 text-xs">Nenhuma ordem encontrada para esta semana.</div>`;
   } else {
     targetRecords.forEach((item, index) => {
-      const qty = (programacaoSubTab === 'serigrafia') ? getSerigQty(item) : getQtdApoioOnly(item);
+      const qty = (programacaoSubTab === 'serigrafia') ? getSerigQty(item) : (programacaoSubTab === 'costura') ? getProdCosturaQty(item) : (programacaoSubTab === 'montagem') ? getProdMontagemQty(item) : getQtdApoioOnly(item);
       sumTotal += qty;
       const ordem = item.ORDEM || item.ORDEM_PRO || item.ORDEM_PRODUCAO || item.OP || `OP-${index + 1}`;
       const lote = item.LOTE || item.NUM_LOTE || '---';
@@ -2770,7 +2770,7 @@ function moveProgramacaoRowStep(encodedRowKey, direction) {
 }
 
 function getProgramacaoSummaryCell(scope, field, weekKey, defaultVal) {
-  const subPrefix = (programacaoSubTab === 'serigrafia') ? 'SERIG::' : '';
+  const subPrefix = (programacaoSubTab === 'serigrafia') ? 'SERIG::' : (programacaoSubTab === 'costura') ? 'COST::' : (programacaoSubTab === 'montagem') ? 'MONT::' : '';
   const k = `${subPrefix}${scope}|||${field}|||${weekKey}`;
   if (programacaoSummaryParams && programacaoSummaryParams[k] !== undefined && programacaoSummaryParams[k] !== '') {
     return Number(programacaoSummaryParams[k]);
@@ -2783,7 +2783,7 @@ function getProgramacaoSummaryCell(scope, field, weekKey, defaultVal) {
 }
 
 function saveProgramacaoSummaryEdit(scope, field, weekKey, rawVal) {
-  const subPrefix = (programacaoSubTab === 'serigrafia') ? 'SERIG::' : '';
+  const subPrefix = (programacaoSubTab === 'serigrafia') ? 'SERIG::' : (programacaoSubTab === 'costura') ? 'COST::' : (programacaoSubTab === 'montagem') ? 'MONT::' : '';
   const k = `${subPrefix}${scope}|||${field}|||${weekKey}`;
   const cleanStr = String(rawVal || '').trim();
   if (cleanStr === '') {
@@ -2887,7 +2887,7 @@ function applyBulkProgramacaoMetaCap(event) {
     return;
   }
 
-  const subPrefix = (programacaoSubTab === 'serigrafia') ? 'SERIG::' : '';
+  const subPrefix = (programacaoSubTab === 'serigrafia') ? 'SERIG::' : (programacaoSubTab === 'costura') ? 'COST::' : (programacaoSubTab === 'montagem') ? 'MONT::' : '';
   if (metaValRaw !== undefined && String(metaValRaw).trim() !== '') {
     const numMeta = Number(String(metaValRaw).replace(',', '.'));
     if (!isNaN(numMeta) && numMeta >= 0) {
@@ -2924,7 +2924,7 @@ function applyBulkProgramacaoMetaCap(event) {
 }
 
 function saveDrawerInlineWeekEdit(scope, field, weekKey, rawVal) {
-  const subPrefix = (programacaoSubTab === 'serigrafia') ? 'SERIG::' : '';
+  const subPrefix = (programacaoSubTab === 'serigrafia') ? 'SERIG::' : (programacaoSubTab === 'costura') ? 'COST::' : (programacaoSubTab === 'montagem') ? 'MONT::' : '';
   const targetScope = (field === 'diasUteis') ? 'GERAL' : scope;
   const k = `${subPrefix}${targetScope}|||${field}|||${weekKey}`;
   const cleanStr = String(rawVal || '').trim();
@@ -3617,7 +3617,13 @@ function renderTabProgramacao() {
   const genLastMeta = genMetaArr[numWeeks - 1] || 16000;
   const genTotalSaldoDiasFinal = genLastMeta > 0 ? (genTotalSaldoFinal / genLastMeta) : 0;
 
-  const subTabLabel = isSerigSubTab ? 'Visão Heijunka - Serigrafia (Serig_Saldo)' : 'Visão Heijunka - Apoio (Qtd._Apoio)';
+  const subTabLabelsMap = {
+    apoio:      'Visão Heijunka - Apoio (Qtd._Apoio)',
+    serigrafia: 'Visão Heijunka - Serigrafia (Serig_Saldo)',
+    costura:    'Visão Heijunka - Costura (Prod_Costura)',
+    montagem:   'Visão Heijunka - Montagem (Prod._Monta.)'
+  };
+  const subTabLabel = subTabLabelsMap[programacaoSubTab] || subTabLabelsMap.apoio;
   const unLeveledWeeksCount = genUnLeveledFlags.filter(Boolean).length;
   document.getElementById('sectionFeedTitle').textContent = unLeveledWeeksCount > 0
     ? `${subTabLabel} (${dataProgramacao.length} Modelos) • ⚠️ ${unLeveledWeeksCount} semana(s) precisam de nivelamento`

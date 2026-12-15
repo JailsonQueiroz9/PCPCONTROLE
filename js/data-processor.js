@@ -699,11 +699,28 @@ function rebuildTabData(targetTab = currentTab) {
       return s;
     };
 
+    const getIsoWeekFromDateStr = (dStr) => {
+      if (!dStr) return 0;
+      const p = String(dStr).split('/').map(Number);
+      if (p.length < 2 || !p[0] || !p[1]) return 0;
+      let yr = p[2] !== undefined ? p[2] : new Date().getFullYear();
+      if (yr < 100) yr += 2000;
+      const d = new Date(Date.UTC(yr, p[1] - 1, p[0]));
+      if (isNaN(d.getTime())) return 0;
+      const dayNum = d.getUTCDay() || 7;
+      d.setUTCDate(d.getUTCDate() + 4 - dayNum);
+      const yearStart = new Date(Date.UTC(d.getUTCFullYear(), 0, 1));
+      return Math.ceil((((d - yearStart) / 86400000) + 1) / 7);
+    };
+
+    const isMontOrCost = (programacaoSubTab === 'montagem' || programacaoSubTab === 'costura');
+
     for (let i = 0, len = rawApiRecords.length; i < len; i++) {
       const item = rawApiRecords[i];
       const idx = item._idx;
 
-      if (idx.abastecido === 'APOIO FINALIZADO' || idx.abastecido.includes('APOIO FINALIZADO')) {
+      // Na Montagem e Costura, não descarta registros com APOIO FINALIZADO
+      if (!isMontOrCost && (idx.abastecido === 'APOIO FINALIZADO' || idx.abastecido.includes('APOIO FINALIZADO'))) {
         continue;
       }
 
@@ -712,21 +729,32 @@ function rebuildTabData(targetTab = currentTab) {
         continue;
       }
 
-      const isSerigSub = (programacaoSubTab === 'serigrafia');
-      const qty = isSerigSub ? getSerigQty(item) : getQtdApoioOnly(item);
+      let qty = 0;
+      if (programacaoSubTab === 'serigrafia') qty = getSerigQty(item);
+      else if (programacaoSubTab === 'costura') qty = getProdCosturaQty(item);
+      else if (programacaoSubTab === 'montagem') qty = getProdMontagemQty(item);
+      else qty = getQtdApoioOnly(item);
       if (qty <= 0) continue;
 
-      const dateKey = (isSerigSub ? extractItemDate(item, 'serigrafia') : extractItemDate(item, 'apoio')) || idx.dtEmbarque;
-      if (dateKey) {
+      const dateKey = isMontOrCost
+        ? (idx.dtEmbarque || extractItemDate(item, 'apoio'))
+        : (((programacaoSubTab === 'serigrafia') ? extractItemDate(item, 'serigrafia') : extractItemDate(item, 'apoio')) || idx.dtEmbarque);
+
+      // Aplica filtro de data somente se o usuário selecionou um intervalo personalizado (start ou end)
+      const hasCustomDateFilter = Boolean(tabDateFilters[targetTab].start || tabDateFilters[targetTab].end);
+      if (hasCustomDateFilter && dateKey) {
         const dNum = parseDateToNumber(dateKey);
         if (dNum < nStart || dNum > nEnd) continue;
       }
 
       const rawSem = String(idx.semana || '').replace(/[^0-9]/g, '');
-      const weekNum = rawSem ? parseInt(rawSem, 10) : 0;
-      if (weekNum <= 0) continue;
+      let weekNum = rawSem ? parseInt(rawSem, 10) : 0;
+      if (weekNum <= 0 && dateKey) {
+        weekNum = getIsoWeekFromDateStr(dateKey);
+      }
+      if (weekNum <= 0 && !isMontOrCost) continue;
 
-      const isAtrasada = isWeekBeforeCurrent(weekNum);
+      const isAtrasada = (weekNum <= 0) || isWeekBeforeCurrent(weekNum);
       const targetWeekKey = isAtrasada ? atrasoWeekKey : `W_${String(weekNum).padStart(2, '0')}`;
 
       if (!isAtrasada && !weeksCatalog.has(targetWeekKey)) {

@@ -375,21 +375,32 @@ function onProgramacaoLinhaChange(val) {
 }
 
 function switchProgramacaoSubTab(subTab) {
-  const nextSub = (subTab === 'serigrafia') ? 'serigrafia' : 'apoio';
+  const allowed = ['apoio', 'serigrafia', 'costura', 'montagem'];
+  const nextSub = allowed.includes(subTab) ? subTab : 'apoio';
   if (programacaoSubTab === nextSub) return;
   programacaoSubTab = nextSub;
 
-  const btnApoio = document.getElementById('btnProgSubTabApoio');
-  const btnSerig = document.getElementById('btnProgSubTabSerigrafia');
-  if (btnApoio && btnSerig) {
-    if (nextSub === 'serigrafia') {
-      btnSerig.className = "px-3 py-1.5 rounded-lg text-xs font-black bg-purple-600 text-white shadow-2xs cursor-pointer transition";
-      btnApoio.className = "px-3 py-1.5 rounded-lg text-xs font-bold text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white cursor-pointer transition";
-    } else {
-      btnApoio.className = "px-3 py-1.5 rounded-lg text-xs font-black bg-amber-500 text-slate-950 shadow-2xs cursor-pointer transition";
-      btnSerig.className = "px-3 py-1.5 rounded-lg text-xs font-bold text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white cursor-pointer transition";
+  const activeStyles = {
+    apoio:      "px-3 py-1.5 rounded-lg text-xs font-black bg-amber-500 text-slate-950 shadow-2xs cursor-pointer transition",
+    serigrafia: "px-3 py-1.5 rounded-lg text-xs font-black bg-purple-600 text-white shadow-2xs cursor-pointer transition",
+    costura:    "px-3 py-1.5 rounded-lg text-xs font-black bg-emerald-600 text-white shadow-2xs cursor-pointer transition",
+    montagem:   "px-3 py-1.5 rounded-lg text-xs font-black bg-cyan-600 text-white shadow-2xs cursor-pointer transition"
+  };
+  const inactiveStyle = "px-3 py-1.5 rounded-lg text-xs font-bold text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white cursor-pointer transition";
+
+  const btnMap = {
+    apoio:      document.getElementById('btnProgSubTabApoio'),
+    serigrafia: document.getElementById('btnProgSubTabSerigrafia'),
+    costura:    document.getElementById('btnProgSubTabCostura'),
+    montagem:   document.getElementById('btnProgSubTabMontagem')
+  };
+
+  allowed.forEach(tabKey => {
+    const btn = btnMap[tabKey];
+    if (btn) {
+      btn.className = (tabKey === nextSub) ? activeStyles[tabKey] : inactiveStyle;
     }
-  }
+  });
 
   rebuildTabData('programacao');
   renderTabProgramacao();
